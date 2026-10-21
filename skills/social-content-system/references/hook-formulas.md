@@ -1,7 +1,9 @@
 # Hook formulas (adapted)
 
 Adapted from [sergebulaev/linkedin-skills](https://github.com/sergebulaev/linkedin-skills)
-(`linkedin-post-writer` / `references/hook-formulas.md`, MIT). Skeletons only.
+(`linkedin-post-writer` / `references/hook-formulas.md`, MIT). F21–F25 adapted
+from [avi691/linkedin-agent-skill](https://github.com/avi691/linkedin-agent-skill)
+`li-post/hooks.json` (MIT), with each formula's trap. Skeletons only.
 Voice, length, and cadence stay Ali-specific (`personal-brand`, DISCUSSION-MODE).
 
 Do not dump this catalog unsolicited. Offer **2–3** formulas that fit the idea,
@@ -17,10 +19,10 @@ then wait. Draft only after Ali picks (or says draft).
 
 | Goal | Prefer |
 |------|--------|
-| Comments | F4, F9, F10, F17, F18 |
-| Saves | F7, F8, F15, F19 |
+| Comments | F4, F9, F10, F17, F18, F21, F23, F25 |
+| Saves | F7, F8, F15, F19, F22 |
 | Likes | F11, F13, F16 |
-| Reposts | F2, F14, F20 |
+| Reposts | F2, F14, F20, F24 |
 
 ---
 
@@ -101,6 +103,32 @@ No fabricated stats. If no numbers, use F4 instead.
 ### F20 — Diverging-Curves Close
 Two approaches that look similar now; they diverge on a timeline. One maxim.
 Often a close, not a full post. Don't stack on F18.
+
+
+### F21 — Mistake Confession
+`{Specific cost} is what {one mistake} cost me.` Then the lesson in one line.
+Use for: trust; architecture or delivery mistakes Ali actually made.
+Trap: fake-humble mistakes ("I cared too much"). It must have a real cost.
+
+### F22 — Before / After (one lever)
+`{Time ago} I {low state}. Today I {high state}. The difference was {one thing}.`
+Use for: proof of a real change (a pipeline, a workflow, a setup).
+Trap: three-part transformations. Name one lever or nobody believes it.
+
+### F23 — Myth Bust
+`{Popular explanation} is not why {bad outcome} happens.` Name the real cause by line 3.
+Use for: RAG / agent failures blamed on "the model".
+Trap: busting the myth and never naming the replacement.
+
+### F24 — Good vs Great
+`Good {role} {do X}. Great {role} {do Y}.`
+Use for: architecture judgement, one quotable line. Often a close.
+Trap: Y is just "try harder". Y must be a different action.
+
+### F25 — The Walk-Away
+`I {declined/quit/deleted} {valuable thing}. {Result}.`
+Use for: values with a result (a role declined, a tool dropped, a rewrite cancelled).
+Trap: walking away at no cost reads as theatre. Name what it cost.
 
 ---
 

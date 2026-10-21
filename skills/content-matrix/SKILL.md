@@ -93,7 +93,7 @@ Default Gulf morning: Tue and Thu. Mon = optional comment-only. Fri–Sun off.
 
 Map slots onto Ali's four pillars (do not import Authority / Narrative /
 Community / Product). Do not stack the same pillar two posts in a row.
-Do not reuse the same hook formula twice in 7 days. Hook codes: F1–F20 in
+Do not reuse the same hook formula twice in 7 days. Hook codes: F1–F25 in
 `social-content-system/references/hook-formulas.md`.
 
 | Day | Time | Pillar | Format | Hook formula | 1-line angle | CTA type |
@@ -105,6 +105,16 @@ Do not reuse the same hook formula twice in 7 days. Hook codes: F1–F20 in
 | Fri–Sun | — | (off) | — | — | — | — |
 
 CTA types: specific question | trade-off | none. Never "comment X to get Y".
+
+Optional engage list (only if Ali asks who to engage with this week): 10
+names, split **5 reach** (Gulf tech/AI voices with the audience Ali wants),
+**3 peers** (same level/field, they reciprocate), **2 hiring managers or
+potential clients** (comment for weeks before any DM; never pitch in a
+comment). ~20 min of comments before posting, not after. Comments are
+drafted in `linkedin-engagement` Mode 1.
+
+If Ali is tuning post times before hooks work, say so: the first line
+matters far more than the hour.
 
 Short check (one line, not a lecture):
 

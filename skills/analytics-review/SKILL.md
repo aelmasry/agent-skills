@@ -18,6 +18,23 @@ connected) and this skill interprets them.
   inbound messages (the real signal for a solo professional brand —
   not vanity likes)
 
+## Metrics to compute (show the working)
+
+| Metric | How | Tells you |
+|--------|-----|-----------|
+| Engagement rate | (reactions + comments + reposts) / impressions | Did the post earn its reach |
+| Comment ratio | comments / reactions | Started a conversation or just got a nod |
+| Reach multiple | impressions / follower count | Travelled past the existing audience |
+| Save / send rate | if available | Strongest predictor of future reach |
+
+Rank by engagement rate and reach multiple, not raw impressions. Data source:
+LinkedIn Analytics → Content → Export (CSV), screenshots, or pasted counts.
+
+With enough posts, put the top 5 and bottom 5 side by side and compare in this
+order: hook formula (F-code), format, length, pillar, replied in first hour,
+and **day/time last** (rarely the cause). State each finding with n and how
+confident it is. End with STOP: … / DO MORE: …
+
 ## Analysis rules
 - Never declare a pattern from 1-2 data points. Need at least 4-5 posts
   before suggesting "this format works better"
@@ -29,7 +46,7 @@ connected) and this skill interprets them.
 ## Output format
 Maintain a running log (ask Ali where to store it — markdown file in his
 `~/.agents/` or project folder) with columns:
-`date | platform | pillar | format | hook_type | reach | engagement_rate | saves_or_comments | profile_visits | notes`
+`date | platform | pillar | format | hook_formula (F-code) | reach | engagement_rate | comment_ratio | reach_multiple | saves_or_comments | profile_visits | notes`
 
 After every review, give:
 1. What's trending up/down (only if enough data points)

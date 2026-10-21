@@ -2,11 +2,13 @@
 name: ali-career-profile
 description: >-
   Persistent master career profile for Ali Salem (Dubai). Source of truth for
-  honesty rules, real stack (PHP/Laravel/MERN), achievements, ATS matching, and
-  CV tailoring for Senior Laravel / PHP / Full Stack Tech Lead roles in UAE/Gulf
-  and remote MENA/UK/EU. Use whenever tailoring a CV, scoring a job, writing a
-  cover letter, preparing interviews, or optimizing LinkedIn for Ali — load this
-  BEFORE any resume skill. Never invent tools or experience beyond this profile.
+  honesty rules, real stack, achievements, AI portfolio projects, open gaps,
+  ATS matching, and CV tailoring. Primary target: AI Solutions Architect / AI
+  Technical Lead / Solutions Architect in the UAE and Gulf (remote-first only
+  outside the Gulf); secondary lane Senior Full Stack / Laravel Tech Lead. Use
+  whenever tailoring a CV, scoring a job, writing a cover letter, preparing
+  interviews, or optimizing LinkedIn for Ali; load this BEFORE any resume or
+  LinkedIn skill. Never invent tools or experience beyond this profile.
 ---
 
 # Ali Career Profile (Master Skill)
@@ -29,7 +31,8 @@ description: >-
 | Score opp before apply | `freelance-hunt` |
 | Match CV + cover letter + 7-day plan | `cv-jd-matcher` |
 | DOCX Word output | `build-tailored-resume` |
-| LinkedIn | `linkedin-optimizer` |
+| LinkedIn profile | `linkedin-optimizer` |
+| LinkedIn comments / DMs / recruiter inbox | `linkedin-engagement` |
 | Interview STAR bank | `rs-interview-prep-generator` |
 
 Architecture: [docs/SKILLS_MATRIX.md](../../docs/SKILLS_MATRIX.md).

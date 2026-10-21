@@ -1,7 +1,7 @@
 # Ali Salem — Master Career Profile
 
 > Source of truth for all CV / LinkedIn / interview work. Other skills MUST load this first.
-> Last updated: 2026-07-15
+> Last updated: 2026-10-22 (positioning moved to AI Solutions Architect; July version targeted Laravel/PHP roles)
 
 ---
 
@@ -11,19 +11,26 @@
 |-------|--------|
 | **Name** | Ali Salem |
 | **Location** | Dubai, UAE |
-| **Experience** | 15+ years Full Stack Development |
-| **Core Stack** | PHP, Laravel, MERN (React, Node.js, TypeScript, MongoDB) |
-| **Seniority** | Senior Engineer / Technical Lead |
-| **Target Roles** | Senior Laravel Engineer, Senior PHP Developer, Full Stack Tech Lead |
-| **Target Markets** | UAE, Gulf region, Remote (MENA / UK / EU) |
-| **Work Type Priority** | Full-time + Freelance (**equal priority**) |
+| **Experience** | 15+ years full stack / backend engineering and technical leadership |
+| **Current role** | Senior Full Stack Developer & Tech Lead, Seddiqi Holding (Dubai). Employed via outsourcing company Aeon Vista Technology since Jun 2025. How to show this on the CV: [confirm] |
+| **Education** | Bachelor's in Computer Sciences and Business (Management Information Systems), 1999–2003. Not an M.Sc. |
+| **Core Stack** | PHP, Laravel, MERN (React, Node.js, TypeScript, MongoDB), Python, Docker, CI/CD, AWS, Azure, microservices |
+| **Seniority** | Senior Engineer / Technical Lead → Solutions Architect |
+| **Positioning** | **AI Solutions Architect**: a Software Solutions Architect extending into applied AI (LLM, RAG, agents in production). Not an "AI Engineer" pivot. The enterprise background is the differentiator. |
+| **Target Roles (primary)** | AI Solutions Architect, AI Technical Lead, Solutions / Software Architect |
+| **Target Roles (secondary lane)** | Senior Full Stack / Backend Tech Lead (Laravel, MERN), still used when a JD fits [confirm this lane is still active] |
+| **Target Markets** | UAE first (Abu Dhabi + Dubai), then the wider Gulf. Europe / international **only if remote-first**. Government / regulated environments are a plus. |
+| **Work Type** | Full-time: **direct hire only** (no outsourcing). Freelance / consulting (via alisalem.me): [confirm priority; July said "equal"] |
+| **Links** | linkedin.com/in/alielsayedsalem · github.com/aelmasry · alisalem.me |
 
 ### Also comfortable emphasizing (when JD asks — only if true for that engagement)
 
 - Technical leadership of teams (5–7 engineers)
 - CI/CD, performance, microservices delivery
 - Production payment gateway / FinTech integrations (Roqay)
-- AI-assisted development productivity (Claude Code, Cursor) as a genuine multiplier — not as “AI Engineer” title inflation unless the role matches
+- AI-assisted development productivity (Claude Code, Cursor, OpenCode) as a genuine multiplier
+- Client-facing system design / solution architecture (lead with this for architect roles)
+- Hands-on applied AI through the portfolio projects below (personal projects, not employer production)
 
 ---
 
@@ -36,12 +43,17 @@
 5. **FinTech:** payment gateway integrations at **Roqay** (production) — this is real; do not invent banking domain beyond that.
 6. **AI tools actively used:** Claude Code, Cursor — frame as productivity / delivery speed, not as ML research expertise.
 7. If a JD keyword has **zero exposure** → flag it; suggest honest alternative from real stack; **never add** the keyword.
+8. **AI portfolio projects** are personal/portfolio work. Never present them as employer production systems or invent users, scale or metrics for them.
+9. **Language gaps** (Java, Go, Rust, C++…): don't claim them. Frame as architecture-level understanding across 15+ years of multiple languages; specific languages are learnable per role.
+10. Skills in the **"Gaps being closed"** list below are **not claimable** until Ali confirms the project is done.
 
 ---
 
 ## ATS Matching Rules
 
 - Target match score: **90%+** when facts allow.
+- Apply only when the honest **current** match is **≥ 60%**; below that, report the gap instead of tailoring.
+- Tailored CVs stay a **mix**: lead with what the role needs, but keep the full architecture/backend breadth (not AI-only).
 - Always extract separately: **required skills**, **preferred skills**, **ATS keywords**.
 - Flag any keyword that cannot be honestly claimed.
 - For flagged keywords: suggest honest alternative phrasing from real experience.
@@ -92,6 +104,27 @@ Use only when writing experience bullets (confirm dates/titles with Ali if missi
 
 ---
 
+## Selected AI projects (portfolio, github.com/aelmasry)
+
+| Project | What it is (honest phrasing) |
+|---------|------------------------------|
+| **local-rag-ollama** | Local RAG system: FastAPI + Streamlit UI, Ollama, FAISS, OCR, Docker |
+| **NestAgent** | Hand-built Python AI agent (no LangChain): tool calling, agent loop |
+| **TaskMind** | Multi-provider AI agent in TypeScript |
+
+Also: published LinkedIn articles on production LLM architecture.
+Phrase as "built", "designed" or "personal project". Not "deployed for clients".
+
+## Gaps being closed (roadmap: do not claim yet)
+
+- LLM evaluation / observability (Ragas, DeepEval, LangSmith): next step is a Ragas eval for local-rag-ollama
+- MLOps / LLMOps lifecycle
+- AI security and governance (guardrails, PII, access control)
+- Azure AI services (Azure OpenAI, AI Foundry, AI Search)
+- Cloud deployment of AI workloads
+
+Move an item into the skills inventory only when Ali confirms it's shipped.
+
 ## Skills inventory (production-credible)
 
 ### Core (lead with these)
@@ -103,11 +136,14 @@ Use only when writing experience bullets (confirm dates/titles with Ali if missi
 - CI/CD, automated testing
 - Performance optimization
 - Microservices (Serv5 context)
+- Python, Docker
+- Azure [confirm production scope]
 - AWS deployment / uptime (Roqay)
 - Payment gateway integrations (Roqay)
 
 ### Secondary (use when JD matches and Ali confirms)
 
+- GraphQL, Kafka, Redis [listed on Ali's CV; confirm production depth before leading with them]
 - [expand from master resume when provided]
 
 ### Exposure only (never lead; careful phrasing)
@@ -116,7 +152,8 @@ Use only when writing experience bullets (confirm dates/titles with Ali if missi
 
 ### Tools / productivity
 
-- Claude Code, Cursor (AI-assisted development)
+- Claude Code, Cursor, OpenCode (AI-assisted development)
+- Local LLMs: Ollama + Open WebUI (Llama, DeepSeek, Qwen)
 
 ---
 
@@ -124,7 +161,7 @@ Use only when writing experience bullets (confirm dates/titles with Ali if missi
 
 - 250–350 words
 - Map 2–3 JD requirements → real achievements above
-- Mention UAE/Gulf / remote availability when relevant
+- Mention UAE/Gulf availability; remote only for remote-first international roles
 - No Magento ownership claims; no invented FinTech scope beyond Roqay gateways
 
 ---
@@ -142,4 +179,6 @@ Emphasize:
 Prepare honest answers for:
 
 - Magento questions → architecture familiarity only
-- Deep ML / “AI Engineer” roles → redirect to full-stack + AI-assisted productivity unless role is explicitly that and profile expands later
+- Deep ML / model-training / research roles → not the target; redirect to applied AI architecture
+- **AI Solutions Architect topics to prepare:** agentic AI design, RAG architecture trade-offs, measuring AI business value, vendor / model selection rationale, client-facing communication of technical decisions
+- Gaps list above → answer honestly: "currently building X in project Y" 

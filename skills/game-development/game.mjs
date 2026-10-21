@@ -84,7 +84,7 @@ const PRESETS = {
       engine: 'fabric',
       build: { cmd: isWin() ? 'gradlew.bat build' : './gradlew build' },
       launch: { cmd: isWin() ? 'gradlew.bat runClient' : './gradlew runClient' },
-      log: { format: 'java', paths: ['run/logs/latest.log'] },
+      log: { paths: ['run/logs/latest.log'] },
       ready: 'Sound engine started|Done \\(\\d',
       window: 'Minecraft',
       sourceRoots: ['src/main/java', 'src/main/resources'],
@@ -96,7 +96,7 @@ const PRESETS = {
       engine: 'neoforge',
       build: { cmd: isWin() ? 'gradlew.bat build' : './gradlew build' },
       launch: { cmd: isWin() ? 'gradlew.bat runClient' : './gradlew runClient' },
-      log: { format: 'java', paths: ['run/logs/latest.log'] },
+      log: { paths: ['run/logs/latest.log'] },
       ready: 'Sound engine started|Done \\(\\d',
       window: 'Minecraft',
       sourceRoots: ['src/main/java', 'src/main/resources'],
@@ -111,7 +111,7 @@ const PRESETS = {
       // matter far more than `build` here.
       install: [{ from: '.', to: '${FIVEM_SERVER}/resources/${NAME}' }],
       launch: { cmd: '${FIVEM_SERVER}/run.sh', args: ['+exec', 'server.cfg'], cwd: '${FIVEM_SERVER}' },
-      log: { format: 'lua', stdout: true },
+      log: { stdout: true },
       ready: 'Server started|Started resource',
       rcon: { host: '127.0.0.1', port: 30120, password: '${RCON_PASSWORD}' },
       reload: 'restart ${NAME}',
@@ -129,7 +129,7 @@ const PRESETS = {
       launch: { cmd: '${BALATRO_EXE}' },
       // Steamodded writes its own log; love2d prints to stdout on Linux/macOS
       // but on Windows it goes nowhere useful, hence the explicit path.
-      log: { format: 'lua', stdout: true, paths: ['${BALATRO_MODS}/../lovely/log/latest.log'] },
+      log: { stdout: true, paths: ['${BALATRO_MODS}/../lovely/log/latest.log'] },
       ready: 'SMODS.*loaded|LOVELY.*injected',
       window: 'Balatro',
       sourceRoots: ['.'],
@@ -140,7 +140,7 @@ const PRESETS = {
     manifest: {
       engine: 'love2d',
       launch: { cmd: 'love', args: ['.'] },
-      log: { format: 'lua', stdout: true },
+      log: { stdout: true },
       sourceRoots: ['.'],
     },
   },
@@ -151,7 +151,7 @@ const PRESETS = {
       // --headless is the agent's friend for tests; the default run wants a window
       // because the whole point is to look at it.
       launch: { cmd: 'godot', args: ['--path', '.'] },
-      log: { format: 'godot', stdout: true },
+      log: { stdout: true },
       ready: 'Godot Engine v',
       sourceRoots: ['.'],
     },
@@ -163,7 +163,6 @@ const PRESETS = {
       // Unity's own Player.log is the real signal; stdout from the editor is noise.
       launch: { cmd: '${UNITY_EXE}', args: ['-projectPath', '.'] },
       log: {
-        format: 'unity',
         paths: [unityLogDefault()],
       },
       // The editor main window title always contains "Unity" (e.g. "My project (2)
@@ -180,7 +179,7 @@ const PRESETS = {
     manifest: {
       engine: 'unreal',
       launch: { cmd: '${UE_EDITOR}', args: ['${PROJECT}.uproject'] },
-      log: { format: 'unreal', paths: ['Saved/Logs/${NAME}.log'] },
+      log: { paths: ['Saved/Logs/${NAME}.log'] },
       // Editor window titles contain "Unreal" ("Unreal Editor" variants).
       window: 'Unreal',
       sourceRoots: ['Source'],
@@ -193,7 +192,7 @@ const PRESETS = {
       engine: 'stride',
       build: { cmd: 'dotnet build' },
       launch: { cmd: 'dotnet', args: ['run'] },
-      log: { format: 'dotnet', stdout: true },
+      log: { stdout: true },
       sourceRoots: ['.'],
     },
   },
@@ -202,8 +201,20 @@ const PRESETS = {
     manifest: {
       engine: 'renpy',
       launch: { cmd: '${RENPY_SDK}/renpy.sh', args: ['.'] },
-      log: { format: 'python', stdout: true, paths: ['log.txt'] },
+      log: { stdout: true, paths: ['log.txt'] },
       sourceRoots: ['game'],
+    },
+  },
+  cargo: {
+    // Any Rust project: Hub-OS-style custom engines, bevy, macroquad, ggez. The
+    // panic line carries `path:line:col`, so sourceRoots maps it straight back.
+    detect: (dir) => existsSync(join(dir, 'Cargo.toml')),
+    manifest: {
+      engine: 'cargo',
+      build: { cmd: 'cargo', args: ['build'] },
+      launch: { cmd: 'cargo', args: ['run'] },
+      log: { stdout: true },
+      sourceRoots: ['src', '.'],
     },
   },
   generic: {
@@ -211,7 +222,7 @@ const PRESETS = {
     manifest: {
       engine: 'generic',
       launch: { cmd: 'echo set launch.cmd in .codegpt-game.json' },
-      log: { format: 'generic', stdout: true },
+      log: { stdout: true },
       sourceRoots: ['.'],
     },
   },
@@ -324,34 +335,35 @@ function alive(pid) {
 // which of it is an error, and WHICH FILE IN THIS WORKSPACE it points at.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// One grammar for every engine. Errors are recognised by SHAPE, not by
+// language: a severity word, a `...Exception`/`...Error` name, a compiler's
+// `error:` prefix, a panic, a traceback header, or a message that opens with a
+// `path:line:` locator. Indented lines continue the event above them. Nothing
+// in here knows what Java or Lua is, and that is deliberate — the value is in
+// new-bytes-only reads and workspace path mapping, not in a parser per engine.
 const ERROR_START = [
-  /\b(FATAL|ERROR|SEVERE)\b/,
+  /\b(FATAL|ERROR|SEVERE|PANIC)\b/,
   /^\s*(Unhandled )?[A-Za-z_.]*(Exception|Error)\b/,
-  /\bCaused by:/,
-  /^\s*Traceback \(most recent call last\)/,
-  /lua:\s*\d+:/i,
-  /^\s*\[error\]/i,
-  /^\s*SCRIPT ERROR/i,        // Godot
+  /^\s*error(\[\w+\])?:/,               // rustc, gcc, clang, tsc, cargo
+  /panicked at/,
+  /^\s*Traceback\b/,
+  /^\s*Caused by:/,
   /^\s*Assertion failed/i,
+  /^\S+\.\w{1,5}:\d+:\s*\S/,             // "main.lua:12: attempt to index nil"
 ]
 const CONTINUATION = [
-  /^\s+at\s/,                 // java / .NET
+  /^\s+\S/,                  // anything indented: frames, `--> file:line`, "  at …"
   /^\s*\.\.\./,
   /^\s*Caused by:/,
-  /^\s+File "/,               // python / Ren'Py
-  /^\s+\w+\.lua:\d+:/,        // lua traceback frames
-  /^\s*\[C\]:/,               // lua C frames
-  /\bstack traceback:/i,       // lua: always follows the error it belongs to
-  /^\s*>\s/,                  // lua handler frames ("> handler (@res/x.lua:88)")
-  /^\s{2,}\S/,                // generically indented
+  /\btraceback\b/i,          // "stack traceback:" follows the error it belongs to
 ]
 const WARN = /\b(WARN|WARNING)\b/
 
-/** Source references, per language family. Order matters — most specific first. */
+/** `path.ext:line` in any spelling a compiler or runtime prints. */
 const SOURCE_REFS = [
-  /in\s+(\S+?):line\s+(\d+)/g,                    // .NET
-  /\(([\w.$-]+\.(?:java|kt|scala)):(\d+)\)/g,     // JVM
-  /([\w./\\-]+\.(?:lua|py|rpy|gd|cs|cpp|h|hpp|js|ts)):(\d+)/g, // generic path:line
+  /in\s+(\S+?):line\s+(\d+)/g,             // .NET "in Foo.cs:line 42"
+  /([\w./\\-]+\.\w{1,5}):(\d+)/g,           // Foo.java:42, src/x.rs:42:13, a/b.lua:7
+  /File "([^"]+)", line (\d+)/g,             // python / Ren'Py tracebacks
 ]
 
 function classify(line) {
@@ -366,6 +378,7 @@ function groupEvents(lines, { maxFrames = 12 } = {}) {
   let cur = null
   for (const line of lines) {
     const kind = classify(line)
+    if (cur && kind === 'error' && /^\s*Traceback\b/.test(cur.lines[0]) && /^[A-Za-z_.]*(Exception|Error)\b/.test(line)) { cur.lines.push(line); cur = null; continue }
     if (kind === 'error' || kind === 'warn') {
       // "Caused by:" continues the exception above it rather than starting a new one.
       if (cur && /^\s*Caused by:/.test(line)) { cur.lines.push(line); continue }
@@ -373,6 +386,8 @@ function groupEvents(lines, { maxFrames = 12 } = {}) {
       events.push(cur)
       continue
     }
+    // A rust panic's message is the UNINDENTED line after "panicked at …:L:C:".
+    if (cur && cur.lines.length === 1 && /panicked at .*:\d+:\d+:\s*$/.test(cur.lines[0])) { cur.lines.push(line); continue }
     if (cur && CONTINUATION.some((re) => re.test(line))) {
       if (cur.lines.length < maxFrames) cur.lines.push(line)
       else if (cur.lines.length === maxFrames) cur.lines.push('    … (frames truncated)')
@@ -402,8 +417,11 @@ function indexWorkspace(roots) {
       try { st = statSync(full) } catch { continue }
       if (st.isDirectory()) walk(full, depth + 1)
       else {
+        // Overlapping roots (`["client/src", "."]`) reach the same file twice;
+        // that must not read as "ambiguous".
+        const rel = relative(WORKSPACE, full)
         const list = index.get(e) ?? []
-        list.push(relative(WORKSPACE, full))
+        if (!list.includes(rel)) list.push(rel)
         index.set(e, list)
       }
     }
@@ -423,7 +441,11 @@ function mapRefs(text, index) {
     while ((m = re.exec(text))) {
       const raw = m[1]
       const line = m[2]
-      const base = basename(raw.replace(/\\/g, '/'))
+      const rel = raw.replace(/\\/g, '/')
+      // rustc, cargo and most build tools already print workspace-relative
+      // paths; an exact hit beats a basename guess and never reads ambiguous.
+      if (existsSync(resolve(WORKSPACE, rel))) { refs.push(`${rel}:${line}`); continue }
+      const base = basename(rel)
       const hits = index.get(base) ?? []
       if (hits.length === 1) refs.push(`${hits[0]}:${line}`)
       else if (hits.length > 1) refs.push(`${base}:${line} (ambiguous: ${hits.length} matches)`)
@@ -617,7 +639,6 @@ async function cmdRun() {
     stdout: m.log?.stdout !== false ? stdoutLog() : null,
     window: m.window ?? null,
     rcon: m.rcon ?? null,
-    format: m.log?.format ?? 'generic',
     sourceRoots: m.sourceRoots ?? ['.'],
     offsets: {},
   }

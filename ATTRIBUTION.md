@@ -44,6 +44,16 @@ This repository combines skills from multiple open-source projects with custom a
 - **Adaptations:** `personal-brand` instead of `about-me.md`/`voice.md`; Motivational format → Builder story; quote mode is insight-only (no motivational posters); no Cowork `AskUserQuestion` / British-English / Charlie Hills benchmarks; handoff to `social-content-system`
 - **Location:** `skills/content-matrix/`, `skills/social-visuals/`
 
+### linkedin-agent-skill (Avi Grondin / Jake Schincariol — adapted, not full vendor)
+
+- **Source:** [avi691/linkedin-agent-skill](https://github.com/avi691/linkedin-agent-skill)
+- **License:** MIT
+- **Pin:** commit `e4ec4fb6f1b0e227eb9b14b31b735072db5df9cb` (2026-10-06)
+- **What we took:** `li-human` → new `voice-lint` (scripts unchanged, `slop.json` tuned); `li-comment` + `li-reply` + `li-dm` + `li-inbox` → new `linkedin-engagement`; `li-profile` rubric → `linkedin-optimizer/references/profile-rubric.md`; 5 hooks (Mistake, Before/After, Myth Bust, Good vs Great, Walk-Away) → F21–F25; post shape + `li-repurpose` + `li-carousel` rules → `social-content-system`; `li-audit` metrics → `analytics-review`; `li-plan` engage list → `content-matrix` Step 5
+- **What we did not install:** `li-post`, `li-plan`, `li-profile`, `li-audit`, `li-carousel`, `li-repurpose` as standalone skills (they duplicate survivors); `voice.md` / `~/.claude/linkedin/` files (replaced by `personal-brand` + `ali-career-profile`)
+- **Adaptations:** kept Ali's cadence (max 2 posts/week, not 4); recruiter-search-first rubric; RECRUITER bucket asks direct-hire vs outsourced; voice-lint framed as a style check, not detector evasion
+- **Location:** `skills/voice-lint/`, `skills/linkedin-engagement/`, plus the files above
+
 ### designer-skills (Design prompts — adapted)
 
 - **Source:** [julianoczkowski/designer-skills](https://github.com/julianoczkowski/designer-skills) (MIT)

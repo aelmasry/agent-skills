@@ -16,7 +16,7 @@ closest one and change the coordinates.
 {
   "build":  { "cmd": "./gradlew build" },
   "launch": { "cmd": "./gradlew", "args": ["runClient"] },
-  "log":    { "format": "java", "stdout": true, "paths": ["run/logs/latest.log"] },
+  "log":    { "stdout": true, "paths": ["run/logs/latest.log"] },
   "ready":  "Sound engine started",
   "window": "Minecraft",
   "sourceRoots": ["src/main/java", "src/main/resources"]
@@ -44,7 +44,7 @@ closest one and change the coordinates.
 {
   "install": [{ "from": ".", "to": "${FIVEM_SERVER}/resources/${NAME}" }],
   "launch":  { "cmd": "${FIVEM_SERVER}/run.sh", "args": ["+exec", "server.cfg"], "cwd": "${FIVEM_SERVER}" },
-  "log":     { "format": "lua", "stdout": true },
+  "log":     { "stdout": true },
   "ready":   "Started resource",
   "rcon":    { "host": "127.0.0.1", "port": 30120, "password": "${RCON_PASSWORD}" },
   "reload":  "restart ${NAME}",
@@ -72,7 +72,7 @@ closest one and change the coordinates.
 {
   "install": [{ "from": ".", "to": "${BALATRO_MODS}/${NAME}" }],
   "launch":  { "cmd": "${BALATRO_EXE}" },
-  "log":     { "format": "lua", "stdout": true, "paths": ["${LOVELY_LOG}"] },
+  "log":     { "stdout": true, "paths": ["${LOVELY_LOG}"] },
   "ready":   "SMODS.*loaded|LOVELY.*injected",
   "window":  "Balatro",
   "sourceRoots": ["."]
@@ -96,7 +96,7 @@ closest one and change the coordinates.
 ```json
 {
   "launch": { "cmd": "love", "args": ["."] },
-  "log":    { "format": "lua", "stdout": true },
+  "log":    { "stdout": true },
   "sourceRoots": ["."]
 }
 ```
@@ -109,7 +109,7 @@ carries the traceback the log sometimes truncates.
 ```json
 {
   "launch": { "cmd": "godot", "args": ["--path", "."] },
-  "log":    { "format": "godot", "stdout": true },
+  "log":    { "stdout": true },
   "ready":  "Godot Engine v",
   "sourceRoots": ["."]
 }
@@ -126,7 +126,7 @@ carries the traceback the log sometimes truncates.
 ```json
 {
   "launch": { "cmd": "${UNITY_EXE}", "args": ["-projectPath", "."] },
-  "log":    { "format": "unity", "paths": ["${UNITY_LOG}"] },
+  "log":    { "paths": ["${UNITY_LOG}"] },
   "sourceRoots": ["Assets"]
 }
 ```
@@ -144,7 +144,7 @@ carries the traceback the log sometimes truncates.
 ```json
 {
   "launch": { "cmd": "${UE_EDITOR}", "args": ["${PROJECT}.uproject"] },
-  "log":    { "format": "unreal", "paths": ["Saved/Logs/${NAME}.log"] },
+  "log":    { "paths": ["Saved/Logs/${NAME}.log"] },
   "sourceRoots": ["Source"]
 }
 ```
@@ -161,7 +161,7 @@ carries the traceback the log sometimes truncates.
 {
   "build":  { "cmd": "dotnet build" },
   "launch": { "cmd": "dotnet", "args": ["run"] },
-  "log":    { "format": "dotnet", "stdout": true },
+  "log":    { "stdout": true },
   "sourceRoots": ["."]
 }
 ```
@@ -178,7 +178,7 @@ carries the traceback the log sometimes truncates.
 ```json
 {
   "launch": { "cmd": "${RENPY_SDK}/renpy.sh", "args": ["."] },
-  "log":    { "format": "python", "stdout": true, "paths": ["log.txt"] },
+  "log":    { "stdout": true, "paths": ["log.txt"] },
   "sourceRoots": ["game"]
 }
 ```
@@ -187,9 +187,19 @@ carries the traceback the log sometimes truncates.
   compile errors and is written *instead of* launching when the script is broken.
 - Python tracebacks map through `File "game/script.rpy", line 12`.
 
+## cargo (Rust: custom engines, bevy, macroquad, ggez)
+
+- `detect`: `Cargo.toml`. In a workspace, set `launch.args` to `["run", "-p", "<crate>"]`.
+- Log is stdout/stderr. A panic prints `thread 'main' panicked at client/src/x.rs:42:13:`
+  followed by the message; set `RUST_BACKTRACE=1` in `launch.env` for frames.
+- `rustc` compile errors (`error[E0425]: …` / `  --> src/main.rs:10:5`) are grouped
+  as errors too, so a `run` that fails to build reports the file:line.
+- `sourceRoots`: the crate's `src` (or the workspace root for multi-crate paths
+  like `client/src/render/gif.rs`, which rustc already prints workspace-relative).
+
 ## generic
 
 Anything else: set `launch.cmd`, point `log.paths` at whatever file the thing
 writes, set `sourceRoots` so paths resolve, and `ready` to a line that means it
-is up. That is the whole contract — `format: "generic"` still finds
-`ERROR`/`Exception`/`path:line`.
+is up. That is the whole contract — the one log grammar finds
+`ERROR`/`Exception`/`error:`/panics/`path:line` in anything.

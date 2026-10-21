@@ -58,3 +58,6 @@ adoption. Secondary: developers navigating the same AI-Architect transition.
 - Ideas: `content-matrix` → Draft: `social-content-system` → Visual: `social-visuals`
 - After posting: `analytics-review`
 - Profile SEO (not posts): `linkedin-optimizer`
+- Comments, replies, DMs, inbox: `linkedin-engagement`
+- Final style check on any draft: `voice-lint`
+- Proof bank (real numbers only): `ali-career-profile` → Real Achievements

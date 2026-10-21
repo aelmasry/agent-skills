@@ -1,6 +1,6 @@
 ---
 name: game-development
-description: "Build, launch and inspect a game or game mod from the editor — read its log with errors mapped to workspace files, capture a frame to actually look at it, and drive it over RCON or keystrokes. Use instead of asking the user to run the game and describe what happened. Triggers on: run the game, launch the mod, why did it crash, read the game log, is the mod loading, test my mod, Minecraft/Fabric/NeoForge, FiveM, Balatro/SMODS, Godot, Unity, Unreal, Stride, Ren'Py, love2d."
+description: "Run the game and look at it instead of reading source or asking the user what happened. Use when a game or mod crashes, fails to load, or renders wrong; when you are about to start a game or game server from the terminal; or when you need to see a frame. Any engine: if detect finds no preset, write the three-field manifest (launch, log, sourceRoots) and run."
 allowed-tools: Bash(node *skills/game-development/game.mjs:*), Bash(node *skills/game-development/bytes.mjs:*), Bash(node *skills/game-development/ide.mjs:*), Bash(node *skills/game-development/archive.mjs:*)
 ---
 
@@ -41,6 +41,36 @@ ERRORS
 
 That arrow is the point. `MyMod.java:42` is not a file you can open; the mapped
 path is.
+
+## Any engine, three fields
+
+`detect` knows a few engines by their files. When it says `unknown`, that is
+not a stop sign — it means write the manifest yourself, and only three fields
+matter:
+
+```json
+{
+  "engine": "generic",
+  "launch": { "cmd": "cargo", "args": ["run", "-p", "client"] },
+  "log":    { "stdout": true },
+  "sourceRoots": ["client/src"]
+}
+```
+
+`launch` is whatever starts the thing. `log` is where it talks (`stdout: true`
+covers most engines; add `paths` when it writes a file). `sourceRoots` is what
+turns `gif.rs:42` in a panic into a path you can open. Save that as
+`.codegpt-game.json` and `run` works: the process is launched detached (it
+survives the terminal's timeout), `logs --errors` returns only what is new, and
+`shot` shows you the screen. Do this before reading source to guess at a crash,
+and before starting the game in a foreground terminal that will be killed
+after 120 seconds.
+
+There is one log grammar for every engine, and it works by shape: a
+severity word, an `…Exception`/`…Error` name, a compiler `error:`, a panic, a
+traceback header, or a `path:line:` locator starts an event; indented lines
+continue it; every `path.ext:line` in the event is mapped to a workspace file.
+No per-engine parser exists, so an engine nobody has heard of works the same.
 
 ## Commands
 
@@ -87,10 +117,11 @@ node <dir>/game.mjs logs --wait "Started resource my-res" --timeout 20
 It exits non-zero if the line never came, and tells you if errors appeared while
 waiting.
 
-## The manifest
+## The full manifest
 
 Everything engine-specific lives in `.codegpt-game.json`, so this script never
-needs to know what Balatro is:
+needs to know what Balatro is. The three fields above are the required core;
+the rest is optional and a preset fills it in for known engines:
 
 ```json
 {
@@ -99,7 +130,7 @@ needs to know what Balatro is:
   "build":  { "cmd": "./gradlew build" },
   "install": [{ "from": "build/libs/*.jar", "to": "${MC_DIR}/mods" }],
   "launch": { "cmd": "./gradlew", "args": ["runClient"] },
-  "log":    { "format": "java", "stdout": true, "paths": ["run/logs/latest.log"] },
+  "log":    { "stdout": true, "paths": ["run/logs/latest.log"] },
   "ready":  "Sound engine started",
   "window": "Minecraft",
   "rcon":   { "host": "127.0.0.1", "port": 25575, "password": "${RCON_PASSWORD}" },

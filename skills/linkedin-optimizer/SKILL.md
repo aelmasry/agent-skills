@@ -10,8 +10,9 @@ description: >-
 
 # LinkedIn Optimizer
 
-Follow repo `DISCUSSION-MODE.md`. Until Ali asks to rewrite: short audit,
-two Headline options, one question. Do not emit a full About + Experience
+Follow repo `DISCUSSION-MODE.md`. Until Ali asks to rewrite: score table
+([references/profile-rubric.md](references/profile-rubric.md)), two Headline
+options, one question. Do not emit a full About + Experience
 pack or a content calendar unsolicited.
 
 ## Goal
@@ -36,9 +37,10 @@ Optimize for reputation and relevance — not vanity likes.
 
 ## Workflow
 
-1. **Audit** — Headline, About, Experience, Skills, Featured against [visibility-checklist.md](visibility-checklist.md)
+1. **Score + audit** — Score all 12 items with [references/profile-rubric.md](references/profile-rubric.md) (100 pts, honest; first passes land 30–50), then check details against [visibility-checklist.md](visibility-checklist.md). Fix order = most points lost first.
 2. **Keywords** — Recruiter-searchable phrases from [keyword-clusters-ai-arch.md](../cv-jd-matcher/keyword-clusters-ai-arch.md) (truthful only)
-3. **Rewrite sections** — Copy-ready Headline (2 options), About, current-role bullets, Top 3 Skills to pin. Method: [references/section-rewrite.md](references/section-rewrite.md)
+3. **Rewrite sections** — Copy-ready Headline (2 options), About, current-role bullets, Top 3 Skills to pin. Method: [references/section-rewrite.md](references/section-rewrite.md). Run every rewrite through `voice-lint` before showing it.
+3b. **Re-score** — Score again and show the delta honestly (e.g. 46 → 78). Name what copy cannot fix: recommendations, banner, photo, activity.
 4. **Featured strategy** — 2–3 high-signal items (case study, repo, article, cert)
 5. **Freelance signal** — Clear consulting CTA if freelance-first (Services + About last line)
 6. **Visibility plan** — Max **2 posts/week**; topic seeds only here. If Ali asks for a week calendar, hand off to `content-matrix` Step 5. Drafts are `social-content-system`.
@@ -65,6 +67,7 @@ Details: [references/section-rewrite.md](references/section-rewrite.md)
 In discussion: items 1–5 plus Headline ×2 only. Full pack after Ali asks.
 
 ```
+0. Profile score table (before → after)
 1. Overall assessment
 2. Strengths
 3. Weaknesses
@@ -83,10 +86,13 @@ In discussion: items 1–5 plus Headline ×2 only. Full pack after Ali asks.
 - [references/keyword-reference.md](references/keyword-reference.md) — keyword bank
 - [references/branding-workflows.md](references/branding-workflows.md) — branding workflows
 - [references/section-rewrite.md](references/section-rewrite.md) — Headline / About / Experience formulas
+- [references/profile-rubric.md](references/profile-rubric.md) — 100-point score (adapted from avi691/linkedin-agent-skill `li-profile`, MIT)
 
 ## Related skills (canonical career path)
 
 - `ali-career-profile` — facts + honesty
+- `voice-lint` — final style check on every rewrite
+- `linkedin-engagement` — comments, replies, DMs, recruiter inbox
 - `personal-brand` — voice (do not override)
 - `content-matrix` — week/month angles, not profile copy
 - `social-content-system` — post drafts

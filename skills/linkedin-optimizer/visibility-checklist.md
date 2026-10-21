@@ -1,5 +1,7 @@
 # LinkedIn Visibility Checklist
 
+Score first with [references/profile-rubric.md](references/profile-rubric.md) (covers photo, banner, recommendations, activity and contact too). This checklist is the detail pass.
+
 ## Profile (recruiter search)
 
 ### Headline (~220 chars)

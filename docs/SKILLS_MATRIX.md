@@ -51,6 +51,8 @@ Active skills install via `install.sh` / `bootstrap` (skips `skills/_archive/`).
 | `social-content-system` | Draft LinkedIn / IG / Reel |
 | `social-visuals` | One visual skill: HTML, whiteboard, branded, carousel, insight-quote |
 | `analytics-review` | After-the-post metrics loop |
+| `linkedin-engagement` | Comments, replies, invites/DMs, inbox + recruiter triage |
+| `voice-lint` | Local style check + 5-signal score before pasting (scripts) |
 
 Not vendored from charlie947: `voice-builder`, `post-writer`, `post-formatter`, `profile-optimizer`, `hook-generator`, `analytics-dashboard`, `newsletter-voice`, `youtube-thumbnail`, `pinned-comment`, `post-scorer`, `niche-research` (defer).
 
@@ -79,6 +81,7 @@ All `azure-*`, `entra-*`, `microsoft-foundry/**`, `appinsights-instrumentation`,
 | `performance-optimization` | `web-performance-auditor`, `performance-benchmarker` | CWV + load-test modes |
 | `security-and-hardening` | `senior-secops-engineer` | Secrets / defensive defaults section |
 | `frontend-ui-engineering` | `ux-architect` (optional checklist only) | CSS systems checklist → references; persona archived |
+| `linkedin-optimizer`, `social-content-system`, `analytics-review`, `content-matrix` | avi691/linkedin-agent-skill (not vendored) | 100-pt rubric, F21–F25, post shape, long-source mode, audit metrics, engage list; new `voice-lint` + `linkedin-engagement`. See ATTRIBUTION.md |
 
 ---
 
