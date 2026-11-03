@@ -12,15 +12,15 @@
 | **Name** | Ali Salem |
 | **Location** | Dubai, UAE |
 | **Experience** | 15+ years full stack / backend engineering and technical leadership |
-| **Current role** | Senior Full Stack Developer & Tech Lead, Seddiqi Holding (Dubai). Employed via outsourcing company Aeon Vista Technology since Jun 2025. How to show this on the CV: [confirm] |
+| **Current role** | **Senior Software Engineer**, Seddiqi Holding (Dubai), Jun 2025 – present (official title per CV + LinkedIn). Contract is via outsourcing company Aeon Vista Technology; CV and LinkedIn show **Seddiqi** as employer, so keep it that way. |
 | **Education** | Bachelor's in Computer Sciences and Business (Management Information Systems), 1999–2003. Not an M.Sc. |
 | **Core Stack** | PHP, Laravel, MERN (React, Node.js, TypeScript, MongoDB), Python, Docker, CI/CD, AWS, Azure, microservices |
 | **Seniority** | Senior Engineer / Technical Lead → Solutions Architect |
 | **Positioning** | **AI Solutions Architect**: a Software Solutions Architect extending into applied AI (LLM, RAG, agents in production). Not an "AI Engineer" pivot. The enterprise background is the differentiator. |
 | **Target Roles (primary)** | AI Solutions Architect, AI Technical Lead, Solutions / Software Architect |
-| **Target Roles (secondary lane)** | Senior Full Stack / Backend Tech Lead (Laravel, MERN), still used when a JD fits [confirm this lane is still active] |
+| **Not targeting** | Senior Laravel / PHP / generic full-stack roles: lane dropped by Ali (Oct 2026). Laravel stays in the skills list as experience, not as a target. |
 | **Target Markets** | UAE first (Abu Dhabi + Dubai), then the wider Gulf. Europe / international **only if remote-first**. Government / regulated environments are a plus. |
-| **Work Type** | Full-time: **direct hire only** (no outsourcing). Freelance / consulting (via alisalem.me): [confirm priority; July said "equal"] |
+| **Work Type** | Focus: **full-time, direct hire only** (no outsourcing). Freelance is being removed from LinkedIn (Oct 2026); don't present it as a priority. |
 | **Links** | linkedin.com/in/alielsayedsalem · github.com/aelmasry · alisalem.me |
 
 ### Also comfortable emphasizing (when JD asks — only if true for that engagement)
@@ -78,17 +78,40 @@
 
 | Metric | Context |
 |--------|---------|
-| **20%** performance improvement | Seddiqi, Techiematter, Lamha |
-| **30%** deployment cycle reduction via CI/CD | Seddiqi, Techiematter |
-| Led teams of **5–7** engineers | Techiematter, Serv5 |
-| **40%** bug reduction via automated testing | Serv5 |
-| **99.9%** uptime on AWS deployment | Roqay |
+| **20%** performance improvement [ESTIMATE, no evidence: Ali believes it's real but can't prove it. Don't use as a number; describe qualitatively instead] | Seddiqi, Techiematter, Lamha |
+| **30%** deployment cycle reduction via CI/CD [ESTIMATE, no evidence: don't use as a number; describe qualitatively instead] | Seddiqi, Techiematter |
+| Ran **two agile teams of 7 engineers each** | Serv5 (2023) |
+| ~**40%** fewer bugs + ~**12%** better maintainability via source control / review discipline | Serv5 |
+| **99.9%** uptime, real-money payment platform, Docker on AWS (owned architecture + deployment) | RoQaY (2020) |
 | Payment gateway integrations in production | Roqay |
-| **25%** system performance improvement via microservices | Serv5 |
+| **25%** system performance improvement via microservices [ESTIMATE, no evidence: don't use as a number; describe qualitatively instead] | Serv5 |
+| **4** retail systems projects owned end-to-end (requirements → release); legacy POS modernization | Seddiqi (2025–) |
+| Internal AI tooling: MCP servers, RAG-based apps, workflow automation | Seddiqi (2025–) |
+| LLM tooling introduced for code reviews, flaky tests, onboarding | TechieMatter (2024–25) |
+| Part of team scaling Resalty.net to **1M+ SMS/day** | Optimal Technology Solutions (pre-2015) |
 
 If a JD needs a metric not listed, use `[add metric]` or ask Ali — do not invent.
 
 ---
+
+## Experience timeline (per CV + LinkedIn, Oct 2026)
+
+| Dates | Title | Company |
+|-------|-------|---------|
+| Jun 2025 – present | Senior Software Engineer | Seddiqi Holding, Dubai (on-site) |
+| Feb 2024 – Jun 2025 | Technical Lead | TechieMatter, Cairo (remote) |
+| Jan 2023 – Dec 2023 | Technical Team Lead | Serv5, Mansoura (hybrid) |
+| Jan 2021 – Sep 2022 | Backend Team Leader | Lamha (audiobook platform, remote) |
+| Jul 2019 – Sep 2021 | Senior Full Stack Developer (freelance) | Self-employed: being removed from LinkedIn; not on CV. Removing it leaves a Dec 2019 – Feb 2020 gap (~3 months) |
+| Mar 2020 – Dec 2020 | Principal Software Engineer | RoQaY, Mansoura |
+| Oct 2018 – Nov 2019 | Technical Manager | Sharing Group (remote) |
+| Jan 2018 – Oct 2018 | Technical Lead | Step Up Digital Solutions, Cairo |
+| Aug 2017 – Feb 2018 | Software Development Manager | OlaHub, Cairo |
+| Jun 2015 – May 2017 | Software Project Manager | Starware Group |
+| 2006 – 2015 | Earlier dev / lead roles incl. Optimal Technology Solutions (OTS) | Cairo / Mansoura |
+
+Certifications: PMP Diploma, RITI (2016); Scrum Master Workshop, Agile Arena (2017).
+Other projects on CV: Sallatk (e-commerce), Fox Transport Qatar (booking), Medina Research and Studies Center.
 
 ## Employers / brands referenced in achievements
 
@@ -137,13 +160,14 @@ Move an item into the skills inventory only when Ali confirms it's shipped.
 - Performance optimization
 - Microservices (Serv5 context)
 - Python, Docker
-- Azure [confirm production scope]
+- Azure (CV: shipped to production on AWS and Azure)
 - AWS deployment / uptime (Roqay)
 - Payment gateway integrations (Roqay)
 
 ### Secondary (use when JD matches and Ali confirms)
 
-- GraphQL, Kafka, Redis [listed on Ali's CV; confirm production depth before leading with them]
+- GraphQL, Redis (Lamha), Elasticsearch, PostgreSQL, MySQL, GCP, GitHub Actions (all listed on CV)
+- Kafka: on neither CV nor LinkedIn. Don't use.
 - [expand from master resume when provided]
 
 ### Exposure only (never lead; careful phrasing)
