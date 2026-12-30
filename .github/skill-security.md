@@ -1,30 +1,53 @@
 # Reviewing skill changes
 
-The **SkillSpector** check runs on branch pushes and pull requests. It compares
-the checked-out commit with the previous push or PR base. A new branch uses
-its merge base with the default branch. Any changed file under an active
-skill selects the whole directory, including remaining files after deletions.
-The archive, catalog and fully deleted skills are skipped.
+The required **SkillSpector** check reads the committed files of each
+changed skill. It scans the entire directory, including surviving files after a
+deletion. The catalog, archive and fully deleted skills are skipped.
 
-The workflow uses the installation gate from the comparison commit and
-SkillSpector 2.14.0 with Python 3.13. The static scan does not run skill
-scripts, call a model, publish an artifact or install the candidate.
-The gate uses local OSV mode without provisioned snapshots, so CI does not
-provide full CVE coverage. Review dependency versions separately.
+## New skills and manual checks
 
-A nonzero scan exit, missing manifest, symlink, incomplete coverage, rating
-other than SAFE, score above 20, or any HIGH or CRITICAL issue fails the check.
-A blocked result needs source review. Run the following from the repo root
-to reproduce the check and get details locally.
+New directories, renamed skills, new nested manifests and manual dispatches
+must pass the strict installation gate from the comparison commit. The scan
+must succeed, cover the whole skill, return SAFE at 0–20 and contain no
+HIGH or CRITICAL findings. Links and unsupported file types are rejected.
+The local installer always uses the strict policy.
+
+## Existing skills
+
+The baseline comes from the PR base commit. Topic pushes compare against
+the merge base with the default branch, so repeated pushes cannot turn a
+new skill into an existing one. Default-branch pushes compare against the
+previous commit supplied by GitHub. Updating the base after merge moves
+the baseline forward. There is no author-supplied ignore list.
+
+The workflow scans both trees with the same pinned scanner and static
+options. It blocks a change for any of the following reasons.
+
+- A CRITICAL finding remains, even if unchanged. Review and remediate it.
+  A high aggregate score alone is distinct from a CRITICAL issue.
+- A finding appears, changes evidence, severity or confidence, or occurs
+  more times. Comparison uses the rule, relative file and match fingerprint
+  (reported evidence text when no fingerprint is available).
+- The score increases or the recommendation gets worse.
+- Coverage drops, becomes incomplete, or gains a new inspection gap by
+  file, phase, outcome or reason.
+- The scanner fails, returns an unusable report or suppresses findings.
+
+A baseline pass means no detected regression. It does not certify the old
+skill for installation. Both scans use static analysis without LLM calls or
+live OSV lookups. The workflow prints counts and decisions without source
+snippets. Review changes to this policy independently.
+
+## Reproduction
+
+Run from a clean checkout with Python 3.13 and SkillSpector 2.14.0 on PATH.
+Replace the base below with the PR base SHA for an exact comparison.
 
 ```bash
+BASE_SHA="$(git merge-base HEAD origin/master)" python3 -I scripts/skill_ci.py
 ./install.sh --check skills/example
 ```
 
-After the workflow reaches the default branch, use **Actions → Skill security →
-Run workflow** to check a single folder by name. To require a passing check
-before merging, configure **SkillSpector** as a required status check for
-the protected branch. Review workflow and policy edits separately.
-This workflow has read-only repository access. It does not deploy to agent
-directories or prevent a direct push. Use the local installer to check a
-candidate before creating global links.
+The second command is always strict. To inspect one skill on GitHub, use
+**Actions → Skill security → Run workflow** and specify its directory name.
+The workflow neither installs nor deploys skills.
