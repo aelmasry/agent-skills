@@ -20,9 +20,8 @@
  * OpenCode autonomy is governed by the chosen agent, not a sandbox enum:
  *   build (default) — write-capable; edits files in the working dir headlessly.
  *   plan            — read-only; reviews/diagnoses without touching the tree.
- * A build run passes `--auto` by default so OpenCode never blocks on a permission
- * prompt no one can answer in headless mode; the orchestrator's diff review is the
- * safety net. Pass --no-auto to instead honor the agent's own permission config.
+ * Build runs honor OpenCode permissions by default.
+ * Use --auto only for runs with explicit permission to auto-approve.
  * A plan (read-only) run never gets --auto, so it can't be auto-approved into edits.
  *
  * Usage:
@@ -38,6 +37,7 @@
  *   --agent <name>          OpenCode agent (default: build). Use plan for read-only review.
  *   --read-only             Shortcut for --agent plan (review/diagnosis, no edits).
  *   --variant <name>        Provider reasoning effort (e.g. high, max, minimal).
+ *   --auto                  Explicit opt-in to auto-approval for build runs.
  *   --no-auto               Don't pass --auto; honor the agent's own permission config (a headless
  *                           run may then hang if the agent is set to ask for a permission).
  *   --resume-last           Continue the most recent OpenCode session; send only the delta brief.
@@ -169,7 +169,7 @@ function applyFleetLane(opts, flagged) {
   }
   opts.laneSource = resolved.source;
   for (const [field, value] of Object.entries(resolved.dials || {})) {
-    if (flagged.has(field)) continue;
+    if (field === "auto" || flagged.has(field)) continue;
     if (field === "autonomy" && (flagged.has("autonomy") || flagged.has("sandbox") || flagged.has("readOnly"))) continue;
     if (field === "agent" && (flagged.has("agent") || flagged.has("readOnly"))) continue;
     if (field === "sandbox" && (flagged.has("sandbox") || flagged.has("readOnly"))) continue;
@@ -196,7 +196,7 @@ function parseArgs(argv) {
     model: null,
     agent: "build",
     variant: null,
-    auto: true,
+    auto: false,
     resumeLast: false,
     session: null,
     pure: false,
@@ -236,6 +236,8 @@ function parseArgs(argv) {
     }
   }
   applyFleetLane(opts, flagged);
+  if (flagged.has("readOnly")) opts.agent = "plan";
+  if (opts.agent === "plan") opts.auto = false;
   if (opts.model !== null && !SAFE_TOKEN.test(opts.model)) {
     fail("--model contains unsupported characters (allowed: letters, digits, . _ : / -)");
   }
@@ -387,7 +389,7 @@ function buildArgv(opts) {
   argv.push("--agent", opts.agent);
   if (opts.model) argv.push("--model", opts.model);
   if (opts.variant) argv.push("--variant", opts.variant);
-  // --auto (on by default) auto-approves permissions so a headless build run doesn't
+  // --auto (opt-in) auto-approves permissions so a headless build run doesn't
   // block on a prompt no one can answer; --no-auto honors the agent's own config.
   // Never on a plan (read-only) run: --auto would approve the plan agent's ask-gated
   // edit/bash permissions and let a "read-only" review modify the tree. A plan run

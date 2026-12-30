@@ -80,8 +80,8 @@ ZCode's own term is **mode**. It has four values; only two are usable headlessly
 
 | mode | Behaviour |
 | --- | --- |
-| `yolo` | **Writes.** ZCode's own default for `--prompt`, and this relay's write-capable default. |
-| `plan` | **Refuses edits.** What `--read-only` selects. |
+| `yolo` | **Writes.** Requires explicit user approval and `--mode yolo` for this run. |
+| `plan` | **Refuses edits.** Default for this relay and for `--read-only`. |
 | `build` | **Rejected by this relay.** No permission client exists headlessly, so tools are blocked and the run exits 0 having done nothing. |
 | `edit` | Rejected for the same reason. |
 

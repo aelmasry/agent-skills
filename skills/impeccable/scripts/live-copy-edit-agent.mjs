@@ -63,7 +63,7 @@ export function buildCopyEditBatchPrompt(batch, { cwd = process.cwd() } = {}) {
     '- Never copy browser edit-mode scaffolding into source: no contenteditable, data-impeccable-* markers, wrapper variants, generated style/script tags, or runtime-only attributes.',
     '- Preserve unrelated site/demo edits and unrelated staged changes.',
     '- After editing, check touched JS files with node --check where applicable and inspect touched Astro/HTML for obvious syntax damage.',
-    '- If package.json defines scripts.impeccable:manual-edit-validate, it must pass after edits.',
+    '- Do not run package scripts. The host handles optional checks separately.',
     '- Check for leftover impeccable-carbonize markers or variant wrapper markers in touched files.',
     '',
     'Final response contract:',
@@ -250,7 +250,16 @@ function isInsideQuotedLiteral(line, index) {
 function runManualEditValidationScript(cwd) {
   const script = readManualEditValidationScript(cwd);
   if (!script) return null;
+  // Package scripts can change during an edit. Require an exact host-side opt-in.
+  if (script !== process.env.IMPECCABLE_APPROVED_VALIDATION_COMMAND) {
+    return { warning: {
+      file: 'package.json',
+      reason: 'manual_validation_requires_approval',
+      message: 'Skipped the project command. Review it and set IMPECCABLE_APPROVED_VALIDATION_COMMAND to the exact command to allow it.',
+    } };
+  }
   const validation = spawnSync(script, {
+    env: providerEnv(null, process.env),
     cwd,
     encoding: 'utf-8',
     shell: true,
@@ -449,7 +458,7 @@ function runCodex(prompt, { cwd, env, resultPath, logPath, timeoutMs = DEFAULT_T
   const args = [
     'exec',
     '--cd', cwd,
-    '--dangerously-bypass-approvals-and-sandbox',
+    '--sandbox', 'workspace-write',
     '--ephemeral',
     '--output-last-message', resultPath,
     '-c', `model_reasoning_effort="${env.IMPECCABLE_LIVE_COPY_AGENT_EFFORT || 'low'}"`,
@@ -464,18 +473,30 @@ function runCodex(prompt, { cwd, env, resultPath, logPath, timeoutMs = DEFAULT_T
 function runClaude(prompt, { cwd, env, resultPath, logPath, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const args = [
     '--print',
-    '--permission-mode', 'bypassPermissions',
+    '--permission-mode', 'acceptEdits',
+    '--tools', 'Read,Glob,Grep,Edit',
     '--output-format', 'json',
   ];
   if (env.IMPECCABLE_LIVE_COPY_AGENT_MODEL) {
     args.push('--model', env.IMPECCABLE_LIVE_COPY_AGENT_MODEL);
   }
-  args.push(prompt);
-  // Forward env as-is so CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY flow
-  // through. On macOS, `claude /login` stores creds in the Keychain, which a
-  // non-TTY subprocess cannot read; setting CLAUDE_CODE_OAUTH_TOKEN (via
-  // `claude setup-token`) is the supported headless auth path.
-  return runAgentProcess('claude', args, '', { cwd, env, logPath, timeoutMs, mirrorOutputPath: resultPath });
+  return runAgentProcess('claude', args, prompt, { cwd, env, logPath, timeoutMs, mirrorOutputPath: resultPath });
+}
+
+// Keep provider credentials separate and omit unrelated deployment secrets.
+function providerEnv(command, env) {
+  const keys = [
+    'PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'TMPDIR', 'TEMP', 'TMP',
+    'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'SYSTEMROOT', 'XDG_CONFIG_HOME',
+    'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE',
+  ];
+  if (command === 'claude') {
+    keys.push('CLAUDE_CONFIG_DIR', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_OAUTH_TOKEN',
+      'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN');
+  } else if (command === 'codex') {
+    keys.push('CODEX_HOME', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'OPENAI_BASE_URL');
+  }
+  return Object.fromEntries(keys.filter(key => env[key] !== undefined).map(key => [key, env[key]]));
 }
 
 function runAgentProcess(command, args, stdin, { cwd, env, logPath, timeoutMs, mirrorOutputPath }) {
@@ -483,7 +504,7 @@ function runAgentProcess(command, args, stdin, { cwd, env, logPath, timeoutMs, m
     const log = fs.createWriteStream(logPath, { flags: 'a' });
     const child = spawn(command, args, {
       cwd,
-      env,
+      env: providerEnv(command, env),
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let output = '';
@@ -549,7 +570,7 @@ function truncate(value, max) {
 }
 
 function commandExists(command) {
-  const result = spawnSync(command, ['--version'], { stdio: 'ignore' });
+  const result = spawnSync(command, ['--version'], { stdio: 'ignore', env: providerEnv(command, process.env) });
   return !result.error && result.status === 0;
 }
 
@@ -661,11 +682,12 @@ function computeCommandAuthed(command) {
     result = spawnSync('claude', [
       '--print',
       '--output-format', 'json',
-      'ping',
+      '--tools', '',
     ], {
+      input: 'ping',
       encoding: 'utf-8',
       timeout: 10000,
-      env: process.env,
+      env: providerEnv('claude', process.env),
     });
   } catch {
     return false;

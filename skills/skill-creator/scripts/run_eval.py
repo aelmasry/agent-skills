@@ -20,16 +20,31 @@ from scripts.utils import claude_environment, parse_skill_md
 
 
 def find_project_root() -> Path:
-    """Find the project root by walking up from cwd looking for .claude/.
-
-    Mimics how Claude Code discovers its project root, so the command file
-    we create ends up where claude -p will look for it.
-    """
-    current = Path.cwd()
-    for parent in [current, *current.parents]:
-        if (parent / ".claude").is_dir():
+    """Keep evaluation commands inside the current project."""
+    current = Path.cwd().resolve()
+    home = Path.home().resolve()
+    if current in (home, Path(current.anchor)):
+        raise ValueError("Run skill evaluation from a project directory")
+    for parent in (current, *current.parents):
+        if parent == home or parent == Path(parent.anchor):
+            break
+        if (parent / ".git").exists():
             return parent
     return current
+
+
+def command_directory(project_root: str) -> Path:
+    root = Path(project_root).resolve(strict=True)
+    home = Path.home().resolve()
+    if root in (home, Path(root.anchor)) or root.is_relative_to(home / ".claude"):
+        raise ValueError("Use a project directory outside the global Claude configuration")
+    directory = root
+    for name in (".claude", "commands"):
+        directory = directory / name
+        if directory.is_symlink() or directory.resolve() != directory:
+            raise ValueError("Refusing a redirected evaluation directory")
+        directory.mkdir(mode=0o700, exist_ok=True)
+    return directory
 
 
 def run_single_query(
@@ -52,12 +67,11 @@ def run_single_query(
         raise ValueError("Expected a single skill name")
     unique_id = uuid.uuid4().hex
     clean_name = f"{skill_name}-skill-{unique_id}"
-    project_commands_dir = Path(project_root) / ".claude" / "commands"
+    project_commands_dir = command_directory(project_root)
     command_file = project_commands_dir / f"{clean_name}.md"
 
     created = False
     try:
-        project_commands_dir.mkdir(parents=True, exist_ok=True)
         # Use YAML block scalar to avoid breaking on quotes in description
         indented_desc = "\n  ".join(skill_description.split("\n"))
         command_content = (
@@ -75,6 +89,8 @@ def run_single_query(
         cmd = [
             "claude",
             "-p", query,
+            "--permission-mode", "dontAsk",
+            "--tools", "Skill,Read,Glob,Grep",
             "--output-format", "stream-json",
             "--verbose",
             "--include-partial-messages",

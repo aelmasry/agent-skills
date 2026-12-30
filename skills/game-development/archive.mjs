@@ -16,8 +16,8 @@
  * directory is a few struct reads (same idea as bytes.mjs, pointed at a format
  * we happen to know).
  */
-import { openSync, readSync, closeSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve, normalize } from 'node:path'
+import { openSync, readSync, closeSync, statSync, existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, resolve, win32 } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 
 const argv = process.argv.slice(2)
@@ -47,8 +47,11 @@ const SPANNED_SIG = 0x08074b50
 const ZIP64_LOCATOR_SIG = 0x07064b50
 
 function readChunk(fd, at, len) {
-  const buf = Buffer.alloc(Math.max(0, len))
-  if (buf.length) readSync(fd, buf, 0, buf.length, at)
+  if (!Number.isSafeInteger(at) || at < 0 || !Number.isSafeInteger(len) || len < 0 || len > 256 * 1024 * 1024) {
+    throw new Error('invalid ZIP offset or chunk exceeds 256 MiB')
+  }
+  const buf = Buffer.alloc(len)
+  if (buf.length && readSync(fd, buf, 0, buf.length, at) !== len) throw new Error('truncated ZIP data')
   return buf
 }
 
@@ -130,16 +133,19 @@ function openZip(path) {
  * from the central directory's, so they must be re-read here — using the
  * central values is the classic way to land a few bytes into the payload.
  */
+const MAX_ENTRY = 256 * 1024 * 1024
 function readEntry(zip, e) {
+  if (e.size > MAX_ENTRY) throw new Error('entry exceeds 256 MiB')
   const loc = readChunk(zip.fd, e.localOff, 30)
   if (loc.readUInt32LE(0) !== LOC_SIG) throw new Error(`bad local header for ${e.name}`)
   const nameLen = loc.readUInt16LE(26)
   const extraLen = loc.readUInt16LE(28)
   const dataAt = e.localOff + 30 + nameLen + extraLen
   const raw = readChunk(zip.fd, dataAt, e.compSize)
-  if (e.method === 0) return raw
-  if (e.method === 8) return inflateRawSync(raw)
-  throw new Error(`${e.name}: unsupported compression method ${e.method}`)
+  if (e.method !== 0 && e.method !== 8) throw new Error('unsupported ZIP compression method')
+  const bytes = e.method === 0 ? raw : inflateRawSync(raw, { maxOutputLength: Math.max(1, e.size) })
+  if (bytes.length !== e.size) throw new Error('inconsistent ZIP entry size')
+  return bytes
 }
 
 /**
@@ -294,19 +300,34 @@ function cmdExtract() {
     : zip.entries.filter((e) => !e.dir && (!filter || filter.test(e.name)))
   if (!targets.length) { closeSync(zip.fd); die('nothing matched') }
 
+  // Never merge an untrusted entry into a symlink or overwrite a local file.
+  mkdirSync(to, { recursive: true })
+  if (!lstatSync(to).isDirectory()) die('expected a real output directory')
+  let remaining = 1024 * 1024 * 1024
   let n = 0
   for (const e of targets) {
-    // Zip-slip: an entry named ../../../etc/passwd must not escape the output
-    // directory. Archives from the internet are exactly the untrusted input
-    // this attack was designed for.
-    const cleaned = normalize(e.name).replace(/^(\.\.[/\\])+/, '')
-    const dest = join(to, cleaned)
-    if (!resolve(dest).startsWith(resolve(to))) { console.log(`refused unsafe entry ${e.name}`); continue }
     try {
-      mkdirSync(dirname(dest), { recursive: true })
-      writeFileSync(dest, readEntry(zip, e))
+      const parts = e.name.split(/[\\/]/)
+      if (win32.isAbsolute(e.name) || parts.some(part =>
+        !part || part === '.' || part === '..' || /[:\x00-\x1f]/.test(part))) {
+        throw new Error('unsafe archive path')
+      }
+      if (e.size > remaining) throw new Error('extraction exceeds 1 GiB')
+      const filename = parts.pop()
+      let dir = to
+      for (const part of parts) {
+        dir = join(dir, part)
+        if (!existsSync(dir)) mkdirSync(dir)
+        if (!lstatSync(dir).isDirectory()) throw new Error('unsafe output directory')
+      }
+      const bytes = readEntry(zip, e)
+      writeFileSync(join(dir, filename), bytes, { flag: 'wx' })
+      remaining -= bytes.length
       n++
-    } catch (err) { console.log(`failed ${e.name}: ${err.message}`) }
+    } catch (err) {
+      console.error(`failed ${JSON.stringify(e.name)}: ${err.message}`)
+      process.exitCode = 1
+    }
   }
   console.log(`extracted ${n} entr${n === 1 ? 'y' : 'ies'} → ${to}`)
   closeSync(zip.fd)

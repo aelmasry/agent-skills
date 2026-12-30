@@ -18,6 +18,7 @@ Usage:
 """
 
 import os
+from urllib.parse import quote
 import subprocess
 import sys
 
@@ -74,22 +75,27 @@ def get_arm_token():
     """Get a fresh ARM token from Azure CLI."""
     result = subprocess.run(
         [AZ_CLI, "account", "get-access-token", "--query", "accessToken", "-o", "tsv"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, timeout=30,
     )
     token = result.stdout.strip()
-    if not token:
-        raise RuntimeError(f"Failed to get ARM token: {result.stderr}")
+    if result.returncode or not token:
+        raise RuntimeError("Failed to obtain an ARM token from Azure CLI")
     return token
 
 
 def arm_url(sub, rg, account, deploy_name=None):
     """Build the ARM REST API URL."""
-    base = (f"https://management.azure.com/subscriptions/{sub}"
-            f"/resourceGroups/{rg}"
-            f"/providers/Microsoft.CognitiveServices/accounts/{account}"
+    def segment(value):
+        if not value or value in {".", ".."} or any(c in value for c in "/\\?#%"):
+            raise ValueError("Expected one Azure resource name per path segment")
+        return quote(value, safe="")
+
+    base = (f"https://management.azure.com/subscriptions/{segment(sub)}"
+            f"/resourceGroups/{segment(rg)}"
+            f"/providers/Microsoft.CognitiveServices/accounts/{segment(account)}"
             f"/deployments")
-    if deploy_name:
-        base += f"/{deploy_name}"
+    if deploy_name is not None:
+        base += f"/{segment(deploy_name)}"
     return base + "?api-version=2024-10-01"
 
 
@@ -120,7 +126,7 @@ def create_deployment(sub, rg, account, name, model_id, model_format, sku, capac
     resp = requests.put(url, headers={
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
-    }, json=body, timeout=(10, 120))
+    }, json=body, timeout=(10, 120), allow_redirects=False)
 
     if resp.status_code in (200, 201):
         print(f"✅ Deployment '{name}' created (format={model_format}, sku={sku}, capacity={capacity})")
@@ -138,11 +144,14 @@ def wait_for_deployment(sub, rg, account, name, timeout=600, poll_interval=15):
     while time.time() - start < timeout:
         token = get_arm_token()
         try:
-            resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60))
+            resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60), allow_redirects=False)
         except requests.exceptions.RequestException as e:
             print(f"  ⚠️ Polling error: {e} — retrying in {poll_interval}s")
             time.sleep(poll_interval)
             continue
+        if 300 <= resp.status_code < 400:
+            print("Deployment polling stopped because ARM returned a redirect.")
+            return False
         if resp.status_code == 200:
             try:
                 state = resp.json().get("properties", {}).get("provisioningState", "Unknown")
@@ -164,7 +173,7 @@ def delete_deployment(sub, rg, account, name):
     """Delete a deployment."""
     token = get_arm_token()
     url = arm_url(sub, rg, account, name)
-    resp = requests.delete(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60))
+    resp = requests.delete(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60), allow_redirects=False)
     if resp.status_code in (200, 202, 204):
         print(f"✅ Deployment '{name}' deleted.")
     else:
@@ -175,7 +184,7 @@ def list_deployments(sub, rg, account):
     """List all deployments."""
     token = get_arm_token()
     url = arm_url(sub, rg, account)
-    resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60))
+    resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60), allow_redirects=False)
     if resp.status_code != 200:
         print(f"❌ Failed to list deployments ({resp.status_code}): {_safe_error_msg(resp)}")
         return

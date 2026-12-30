@@ -46,35 +46,64 @@ For other frameworks (generic WSGI / ASGI / unknown), **skip this step** and emi
 
 ## 3. Package the code
 
-Zip the project (excluding venv, caches, git, node_modules):
+Create a fresh staging directory outside the repository. Copy only the
+reviewed application files and dependency manifests it needs, preserving
+relative paths. Keep secrets in App Service settings. Exclude credentials,
+private keys, local configuration, previous builds, archives, dependency
+directories, caches, symlinks and junctions at every depth. Check nested
+directories and hidden files too. Stop if the contents are uncertain.
 
-```bash
-# bash
-zip -r app.zip . \
-  -x ".git/*" -x ".venv/*" -x "venv/*" -x "__pycache__/*" \
-  -x "*.pyc" -x ".env" -x "node_modules/*"
+Choose an unused output path outside staging. Save this helper outside
+staging as `package_app.py` and run it from the staging root.
+
+```python
+from pathlib import Path
+import sys
+from zipfile import ZIP_DEFLATED, ZipFile
+
+root = Path.cwd()
+archive = Path(sys.argv[1]).resolve()
+if root in archive.parents:
+    raise SystemExit("Choose a path outside staging")
+files = []
+for path in root.rglob("*"):
+    if (path.is_symlink() or path.resolve() != path
+            or path.name.lower().startswith(".env")
+            or path.suffix.lower() in {".pem", ".key", ".pfx", ".p12", ".zip"}):
+        raise SystemExit(f"Review staging entry {path.relative_to(root)}")
+    if path.is_file():
+        files.append(path)
+if not files:
+    raise SystemExit("Empty staging directory")
+with ZipFile(archive, "x", ZIP_DEFLATED) as output:
+    for path in files:
+        output.write(path, path.relative_to(root))
 ```
 
-```powershell
-# PowerShell
-$exclude = @('.git','.venv','venv','__pycache__','node_modules')
-$items = Get-ChildItem -Force | Where-Object { $exclude -notcontains $_.Name }
-Compress-Archive -Path $items -DestinationPath app.zip -Force
+Use these commands in Bash or PowerShell with the actual absolute paths.
+
+```sh
+python -I "<path-to-package_app.py>" "<new-archive-path>"
+python -I -m zipfile -l "<new-archive-path>"
 ```
+
+If either command fails, stop. Compare the archive listing with the reviewed
+file list. Confirm the application entry point is at the expected path before
+deploying. Never upload an existing archive left by a failed build.
 
 ## 4. Deploy the zip
 
 ```bash
 az webapp deploy \
   -n <app> -g <rg> \
-  --src-path app.zip \
+  --src-path "<new-archive-path>" \
   --type zip \
   --track-status false
 ```
 ```powershell
 az webapp deploy `
   -n <app> -g <rg> `
-  --src-path app.zip `
+  --src-path "<new-archive-path>" `
   --type zip `
   --track-status false
 ```

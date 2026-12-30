@@ -21,9 +21,8 @@
  * (alias `--dangerously-skip-permissions`) every tool is allowed, everywhere the
  * process can reach. There is no filesystem sandbox and no middle setting:
  * `--permission-mode auto-accept` and `--tools-all` do NOT lift the headless
- * write gate (verified — both were refused). So this relay passes `--yolo` for
- * implementation runs and omits it (adding `--permission-mode plan`) for
- * `--read-only`. That read-only guarantee is the CLI's own permission layer, not
+ * write gate (verified — both were refused). This relay defaults to plan mode.
+ * Unrestricted writes require explicit `--yolo`. That read-only guarantee is the CLI's own permission layer, not
  * an OS sandbox. The relay also reports a Git-visible change tripwire through
  * `readOnlyViolation`; ignored and outside-repository paths remain outside it.
  *
@@ -51,7 +50,8 @@
  *                           `cmd --list-models` shows what is available to your account.
  *   --effort <level>        Reasoning effort — low | medium | high, model-dependent
  *                           (default: Command Code's own configured effort).
- *   --read-only             Withhold write/edit/shell tools: no --yolo, plus --permission-mode plan.
+ *   --yolo                  Explicitly grant unrestricted access for this run.
+ *   --read-only             Default. Withhold write/edit/shell tools: no --yolo, plus --permission-mode plan.
  *                           For review and diagnosis. Enforced by the CLI's permission layer, and
  *                           followed by a Git-visible readOnlyViolation tripwire.
  *   --tools-all             Also pass --tools-all, so no tool stays withheld. Ignored under
@@ -158,7 +158,7 @@ const BIN = CONFIGURED_BIN && /[\\/]/.test(CONFIGURED_BIN)
 // actual cause instead of a bare number.
 const EXIT_HINTS = new Map([
   [3, "not authenticated — run `cmd login`, then re-dispatch"],
-  [4, "permission denied — an implementation run needs write access; this relay passes --yolo unless --read-only was set"],
+  [4, "permission denied — an implementation run needs write access; unrestricted writes require explicit --yolo"],
   [5, "rate limit exceeded — wait and re-dispatch, or lower the model tier"],
   [6, "network failure — check connectivity and re-dispatch"],
   [7, "Command Code API server error (5xx) — transient; re-dispatch"],
@@ -210,6 +210,7 @@ function executablePathKey(path) {
 
 function parseArgs(argv) {
   const flagged = new Set();
+  let allowYolo = false;
   const opts = {
     lane: null,
     laneSource: null,
@@ -217,7 +218,7 @@ function parseArgs(argv) {
     cd: process.cwd(),
     model: null,
     effort: null,
-    readOnly: false,
+    readOnly: true,
     toolsAll: false,
     maxTurns: null,
     session: null,
@@ -246,6 +247,7 @@ function parseArgs(argv) {
       case "--lane": opts.lane = next(); break;
       case "--model": opts.model = next(); flagged.add("model"); break;
       case "--effort": opts.effort = next(); flagged.add("effort"); break;
+      case "--yolo": allowYolo = true; break;
       case "--read-only": opts.readOnly = true; flagged.add("readOnly"); break;
       case "--tools-all": opts.toolsAll = true; break;
       case "--max-turns": opts.maxTurns = next(); break;
@@ -260,6 +262,8 @@ function parseArgs(argv) {
     }
   }
   applyFleetLane(opts, flagged);
+  if (allowYolo && flagged.has("readOnly")) fail("--read-only conflicts with --yolo");
+  opts.readOnly = !allowYolo;
   if (opts.effort !== null && !/^[a-z][a-z0-9-]*$/i.test(opts.effort)) {
     fail(`invalid --effort "${opts.effort}" (expected a non-empty bare token)`);
   }
