@@ -13,13 +13,14 @@ with your Python grader, and recommends the optimal pass_threshold.
 
 Usage:
   python calibrate_grader.py --base-url <url> --api-key KEY \
-      --model o4-mini --data train.jsonl --grader grader.py --n 30
+      --model o4-mini --data train.jsonl --grader grader.py --grader-sha256 REVIEWED_HASH --n 30
 
   python calibrate_grader.py --model gpt-4.1-mini --data val.jsonl \
-      --grader grader.py --n 20 --tools '[{"name": "search", "server_url": "https://..."}]'
+      --grader grader.py --grader-sha256 REVIEWED_HASH --n 20 --tools '[{"name": "search", "server_url": "https://..."}]'
 """
 
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -36,7 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import HelpOnErrorParser, get_clients
 
 
-def load_grader(grader_path):
+def load_grader(grader_path, reviewed_sha256):
     """Load and compile a Python grader file. Returns the grade() function.
 
     SECURITY: This executes the grader file as Python code. Only load grader
@@ -48,8 +49,10 @@ def load_grader(grader_path):
     if not os.path.isfile(grader_path):
         print(f"❌ Grader file not found: {grader_path}")
         sys.exit(1)
-    with open(grader_path, encoding="utf-8") as f:
+    with open(grader_path, "rb") as f:
         source = f.read()
+    if hashlib.sha256(source).hexdigest() != reviewed_sha256.lower():
+        sys.exit("Grader differs from the reviewed SHA-256. Review it before execution.")
     namespace = {}
     exec(compile(source, grader_path, "exec"), namespace)
     if "grade" not in namespace:
@@ -192,8 +195,8 @@ def build_parser():
         description="Calibrate RFT grader pass_threshold on base model outputs",
         epilog=(
             "Example:\n"
-            "  python calibrate_grader.py --model o4-mini --data train.jsonl --grader grader.py\n"
-            "  python calibrate_grader.py --model o4-mini --data val.jsonl --grader grader.py --n 20"
+            "  python calibrate_grader.py --model o4-mini --data train.jsonl --grader grader.py --grader-sha256 REVIEWED_HASH\n"
+            "  python calibrate_grader.py --model o4-mini --data val.jsonl --grader grader.py --grader-sha256 REVIEWED_HASH --n 20"
         ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
@@ -206,6 +209,8 @@ def build_parser():
     parser.add_argument("--model", required=True, help="Base model deployment name to calibrate against")
     parser.add_argument("--data", required=True, help="Path to training or validation JSONL file")
     parser.add_argument("--grader", required=True, help="Path to Python grader file (must define grade(sample, item))")
+    parser.add_argument("--grader-sha256", required=True,
+                        help="SHA-256 of the reviewed grader. It runs with your privileges.")
     parser.add_argument("--n", type=int, default=30, help="Number of examples to evaluate (default: 30)")
     parser.add_argument("--tools", default=None,
                         help="Tool schemas as JSON array (for tool-calling models). Pass as a JSON string.")
@@ -237,7 +242,7 @@ if __name__ == "__main__":
     print(f"Loaded {len(data)} examples from {args.data}")
 
     # Load grader
-    grade_fn = load_grader(args.grader)
+    grade_fn = load_grader(args.grader, args.grader_sha256)
     print(f"Loaded grader from {args.grader}")
 
     # Parse tools if provided

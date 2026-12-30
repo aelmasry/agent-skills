@@ -9,16 +9,16 @@ description: >-
 
 # Vercel Web Skills (bridge)
 
-Do **not** vendor full rule trees into this repo. Install official packages via the Skills CLI when needed.
+Fetch the official vercel-labs/agent-skills revision into a temporary checkout. Review the chosen directory. Use the shared agent-skills installer below for global installation. Stop if it blocks the package.
 
 ## Recommended packages
 
 | Need | Package | Install |
 |------|---------|---------|
-| React / Next.js performance | `react-best-practices` | `npx skills add vercel-labs/agent-skills@react-best-practices -g -y` |
-| UI a11y / UX audit rules | `web-design-guidelines` | `npx skills add vercel-labs/agent-skills@web-design-guidelines -g -y` |
-| Vercel cost / perf audit | `vercel-optimize` | `npx skills add vercel-labs/agent-skills@vercel-optimize -g -y` |
-| React composition patterns | `composition-patterns` | `npx skills add vercel-labs/agent-skills@composition-patterns -g -y` |
+| React / Next.js performance | `react-best-practices` | `./install.sh --add /path/to/checkout/skills/react-best-practices` |
+| UI a11y / UX audit rules | `web-design-guidelines` | `./install.sh --add /path/to/checkout/skills/web-design-guidelines` |
+| Vercel cost / perf audit | `vercel-optimize` | `./install.sh --add /path/to/checkout/skills/vercel-optimize` |
+| React composition patterns | `composition-patterns` | `./install.sh --add /path/to/checkout/skills/composition-patterns` |
 
 Browse: https://skills.sh/vercel-labs/agent-skills
 

@@ -1,7 +1,19 @@
 """Shared utilities for skill-creator scripts."""
 
+import os
 from pathlib import Path
 
+
+def claude_environment() -> dict[str, str]:
+    """Pass the CLI environment without unrelated cloud, CI or repository secrets."""
+    allowed = {
+        "HOME", "PATH", "USER", "LANG", "LC_ALL", "TERM", "TMPDIR",
+        "XDG_CONFIG_HOME", "CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN",
+        "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS",
+        "SYSTEMROOT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP",
+    }
+    return {key: os.environ[key] for key in allowed if key in os.environ}
 
 
 def parse_skill_md(skill_path: Path) -> tuple[str, str, str]:

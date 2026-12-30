@@ -173,7 +173,41 @@ Design prompts adapted from [designer-skills](https://github.com/julianoczkowski
 
 Architecture: [docs/SKILLS_ARCHITECTURE.md](docs/SKILLS_ARCHITECTURE.md) · Matrix: [docs/SKILLS_MATRIX.md](docs/SKILLS_MATRIX.md)
 
-All personal skills live in this repo. `./install.sh` symlinks them into Cursor, Claude Code, and OpenCode (`~/.agents/skills`). Do not keep a second real copy in those dirs.
+### Global installation and security checks
+
+Install Python 3.11+ and NVIDIA SkillSpector on PATH before bootstrapping.
+The scanner tested here is `skillspector==2.14.0`. Use a separate checkout for
+untrusted inputs. Review the source and run from this repository.
+
+```bash
+./install.sh --add /path/to/checkout/skills/example
+./install.sh --name example
+./install.sh --check /path/to/skill
+```
+
+On Linux, link `scripts/agent-skill-install` into ~/.local/bin to run
+`agent-skill-install /path/to/skill` from any directory.
+
+Use `--add` for a new folder containing SKILL.md. It scans a private staged
+copy before moving it into skills/ and creating links. Use `--name` for an
+existing repository folder. These commands target Cursor, Claude, Codex,
+shared agents, OpenCode, Gemini and Antigravity. CodeGPT keeps its two-skill
+allowlist. Plain `./install.sh` retains the original bulk targets. The sync
+script targets Claude and shared agents. Existing links and unrelated local
+directories are preserved. An import stops on a name conflict.
+
+New links require a successful, complete, SAFE static scan without HIGH or
+CRITICAL findings. No LLM is used. By default the gate uses an empty local
+OSV directory to prevent online lookups. Set SKILLSPECTOR_OSV_DB_PATH to
+updated offline snapshots for dependency coverage. Review blocked results
+with `skillspector scan /path/to/skill --no-llm` (the standalone CLI may
+query OSV). Any block makes the installer exit nonzero. In bulk mode other
+passing skills can still be linked.
+
+Only these repository entry points enforce the check. Direct writes, external
+installers and edits to a previously linked directory bypass it. Links are
+live, so inspect updates in a separate checkout first. A passing scan cannot
+establish that a skill is harmless.
 
 ### Usage in chat
 

@@ -25,8 +25,8 @@ The Skills CLI (`npx skills`) is the package manager for the open agent skills e
 **Key commands:**
 
 - `npx skills find [query] [--owner <owner>]` - Search for skills interactively or by keyword, optionally scoped to a GitHub owner
-- `npx skills add <package>` - Install a skill from GitHub or other sources
-- `npx skills update` - Update all installed skills
+- Use the shared installer below for new global skills.
+- Review updates in a separate checkout before changing a live linked skill.
 
 **Browse skills at:** https://skills.sh/
 
@@ -87,20 +87,24 @@ React and Next.js performance optimization guidelines from Vercel Engineering.
 (185K installs)
 
 To install it:
-npx skills add vercel-labs/agent-skills@react-best-practices
+./install.sh --add /path/to/reviewed/react-best-practices
 
 Learn more: https://skills.sh/vercel-labs/agent-skills/react-best-practices
 ```
 
 ### Step 6: Offer to Install
 
-If the user wants to proceed, you can install the skill for them:
+For a global installation, fetch the requested revision into a temporary
+directory outside all agent skill roots. Inspect its source and choose the
+directory containing SKILL.md. From the shared agent-skills repository, run
 
 ```bash
-npx skills add <owner/repo@skill> -g -y
+./install.sh --add /path/to/reviewed/skill-name
 ```
 
-The `-g` flag installs globally (user-level) and `-y` skips confirmation prompts.
+The installer scans the staged copy before publishing links. Report any
+block to the user. Do not fall back to a direct global installer, manually
+create a link, overwrite a live skill, or disable the check.
 
 ## Common Skill Categories
 

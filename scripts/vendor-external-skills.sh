@@ -10,13 +10,29 @@ SKILLS="$REPO_ROOT/skills"
 # Superpowers skills that duplicate our lifecycle stack are skipped.
 SUPERPOWERS_ALLOWLIST=(using-git-worktrees)
 
-copy_tree() {
-  local src="$1"
-  local dest="$2"
-  rm -rf "$dest"
-  mkdir -p "$(dirname "$dest")"
-  cp -a "$src" "$dest"
-}
+copy_tree() (
+  set -e
+  local src="$1" dest="$2" stage
+  stage="$(mktemp -d "$REPO_ROOT/.vendor.XXXXXXXX")"
+  trap 'rm -rf -- "$stage"' EXIT
+  local candidate="$stage/$(basename "$dest")"
+  cp -a "$src" "$candidate"
+  python3 -I "$REPO_ROOT/scripts/skill_gate.py" --check "$candidate"
+  if [[ -L "$dest" ]]; then
+    echo "Refusing to replace a linked skill: $dest" >&2
+    exit 1
+  fi
+  if [[ -e "$dest" ]]; then
+    mv "$dest" "$stage/.previous"
+  fi
+  if ! mv "$candidate" "$dest"; then
+    if [[ -e "$stage/.previous" ]]; then
+      trap - EXIT
+      mv "$stage/.previous" "$dest" || echo "Backup retained in $stage" >&2
+    fi
+    exit 1
+  fi
+)
 
 allowed_superpower() {
   local name="$1"

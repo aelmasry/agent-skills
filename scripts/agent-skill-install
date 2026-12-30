@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( $# != 1 )); then
+  echo "Usage: agent-skill-install /path/to/new-skill" >&2
+  exit 2
+fi
+script="$(readlink -f "${BASH_SOURCE[0]}")"
+exec python3 -I "$(dirname "$script")/skill_gate.py" --add "$1"

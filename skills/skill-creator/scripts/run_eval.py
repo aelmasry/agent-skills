@@ -16,7 +16,7 @@ import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from scripts.utils import parse_skill_md
+from scripts.utils import claude_environment, parse_skill_md
 
 
 def find_project_root() -> Path:
@@ -48,11 +48,14 @@ def run_single_query(
     stream events (content_block_start) rather than waiting for the
     full assistant message, which only arrives after tool execution.
     """
-    unique_id = uuid.uuid4().hex[:8]
+    if not skill_name or "/" in skill_name or "\\" in skill_name:
+        raise ValueError("Expected a single skill name")
+    unique_id = uuid.uuid4().hex
     clean_name = f"{skill_name}-skill-{unique_id}"
     project_commands_dir = Path(project_root) / ".claude" / "commands"
     command_file = project_commands_dir / f"{clean_name}.md"
 
+    created = False
     try:
         project_commands_dir.mkdir(parents=True, exist_ok=True)
         # Use YAML block scalar to avoid breaking on quotes in description
@@ -65,7 +68,9 @@ def run_single_query(
             f"# {skill_name}\n\n"
             f"This skill handles: {skill_description}\n"
         )
-        command_file.write_text(command_content)
+        with command_file.open("x", encoding="utf-8") as output:
+            created = True
+            output.write(command_content)
 
         cmd = [
             "claude",
@@ -77,10 +82,7 @@ def run_single_query(
         if model:
             cmd.extend(["--model", model])
 
-        # Remove CLAUDECODE env var to allow nesting claude -p inside a
-        # Claude Code session. The guard is for interactive terminal conflicts;
-        # programmatic subprocess usage is safe.
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+        env = claude_environment()
 
         process = subprocess.Popen(
             cmd,
@@ -177,7 +179,7 @@ def run_single_query(
 
         return triggered
     finally:
-        if command_file.exists():
+        if created and command_file.exists():
             command_file.unlink()
 
 
