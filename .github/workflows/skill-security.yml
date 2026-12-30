@@ -1,0 +1,42 @@
+name: Skill security
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: Active skill directory name (one folder under skills)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: SkillSpector
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Install the scanner without project dependencies
+        run: |
+          python -I -m pip install --only-binary=:all: 'skillspector==2.14.0'
+          skillspector --version
+      - name: Test selection and the real scanner on a clean fixture
+        run: python -I tests/test_skill_ci.py
+      - name: Apply the shared installation policy
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SELECTED_SKILL: ${{ inputs.skill }}
+        run: python -I scripts/skill_ci.py
