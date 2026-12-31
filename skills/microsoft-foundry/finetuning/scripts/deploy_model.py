@@ -1,7 +1,7 @@
 # /// script
 # dependencies = [
 #   "openai>=1.0",
-#   "requests",
+#   "azure-core>=1.30",
 #   "azure-identity",
 # ]
 # ///
@@ -19,7 +19,6 @@ Usage:
 
 import os
 from urllib.parse import quote
-import subprocess
 import sys
 
 try:
@@ -31,35 +30,16 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import HelpOnErrorParser
 
-import requests
-
-
-def _safe_error_msg(resp):
-    """Extract error message from response, handling non-JSON bodies (HTML 502/503)."""
-    try:
-        return resp.json().get("error", {}).get("message", resp.text[:200])
-    except (ValueError, KeyError):
-        return resp.text[:200] if resp.text else "Unknown error"
+from azure.core import PipelineClient
+from azure.core.exceptions import AzureError, ServiceRequestError, ServiceResponseError
+from azure.core.pipeline.policies import BearerTokenCredentialPolicy
+from azure.core.rest import HttpRequest
+from azure.identity import AzureCliCredential
 
 # Default Azure resource coordinates — override with env vars or args
 DEFAULT_SUB = os.environ.get("AZURE_SUBSCRIPTION_ID", "")
 DEFAULT_RG = os.environ.get("AZURE_RESOURCE_GROUP", "")
 DEFAULT_ACCOUNT = os.environ.get("AZURE_COGSERVICES_ACCOUNT", "")
-AZ_CLI = os.environ.get("AZ_CLI_PATH")
-if not AZ_CLI:
-    import shutil
-    AZ_CLI = shutil.which("az")
-    if not AZ_CLI:
-        # Common Windows paths
-        for candidate in [
-            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\wbin\az.cmd",
-            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd",
-        ]:
-            if os.path.exists(candidate):
-                AZ_CLI = candidate
-                break
-    if not AZ_CLI:
-        AZ_CLI = "az"  # last resort, hope it's on PATH
 
 # Model format auto-detection rules
 FORMAT_RULES = [
@@ -71,16 +51,11 @@ FORMAT_RULES = [
 ]
 
 
-def get_arm_token():
-    """Get a fresh ARM token from Azure CLI."""
-    result = subprocess.run(
-        [AZ_CLI, "account", "get-access-token", "--query", "accessToken", "-o", "tsv"],
-        capture_output=True, text=True, timeout=30,
-    )
-    token = result.stdout.strip()
-    if result.returncode or not token:
-        raise RuntimeError("Failed to obtain an ARM token from Azure CLI")
-    return token
+def arm_client():
+    """Use the signed-in Azure CLI on PATH. Omit redirect and retry policies."""
+    endpoint = "https://management.azure.com"
+    auth = BearerTokenCredentialPolicy(AzureCliCredential(process_timeout=30), endpoint + "/.default")
+    return PipelineClient(base_url=endpoint, policies=[auth])
 
 
 def arm_url(sub, rg, account, deploy_name=None):
@@ -107,9 +82,8 @@ def detect_format(model_id):
     return "OpenAI", "Standard"
 
 
-def create_deployment(sub, rg, account, name, model_id, model_format, sku, capacity):
+def create_deployment(client, sub, rg, account, name, model_id, model_format, sku, capacity):
     """Create a deployment via ARM REST API."""
-    token = get_arm_token()
     url = arm_url(sub, rg, account, name)
 
     body = {
@@ -123,30 +97,27 @@ def create_deployment(sub, rg, account, name, model_id, model_format, sku, capac
         },
     }
 
-    resp = requests.put(url, headers={
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-    }, json=body, timeout=(10, 120), allow_redirects=False)
+    resp = client.send_request(HttpRequest("PUT", url, json=body),
+                               connection_timeout=10, read_timeout=120)
 
     if resp.status_code in (200, 201):
         print(f"✅ Deployment '{name}' created (format={model_format}, sku={sku}, capacity={capacity})")
         return True
     else:
-        print(f"❌ Deployment failed ({resp.status_code}): {_safe_error_msg(resp)}")
+        print(f"❌ Deployment failed ({resp.status_code})")
         return False
 
 
-def wait_for_deployment(sub, rg, account, name, timeout=600, poll_interval=15):
+def wait_for_deployment(client, sub, rg, account, name, timeout=600, poll_interval=15):
     """Wait for deployment to reach 'Succeeded' state."""
     url = arm_url(sub, rg, account, name)
     start = time.time()
 
     while time.time() - start < timeout:
-        token = get_arm_token()
         try:
-            resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60), allow_redirects=False)
-        except requests.exceptions.RequestException as e:
-            print(f"  ⚠️ Polling error: {e} — retrying in {poll_interval}s")
+            resp = client.send_request(HttpRequest("GET", url), connection_timeout=10, read_timeout=60)
+        except (ServiceRequestError, ServiceResponseError):
+            print(f"  ⚠️ Polling error — retrying in {poll_interval}s")
             time.sleep(poll_interval)
             continue
         if 300 <= resp.status_code < 400:
@@ -169,30 +140,27 @@ def wait_for_deployment(sub, rg, account, name, timeout=600, poll_interval=15):
     return False
 
 
-def delete_deployment(sub, rg, account, name):
+def delete_deployment(client, sub, rg, account, name):
     """Delete a deployment."""
-    token = get_arm_token()
     url = arm_url(sub, rg, account, name)
-    resp = requests.delete(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60), allow_redirects=False)
+    resp = client.send_request(HttpRequest("DELETE", url), connection_timeout=10, read_timeout=60)
     if resp.status_code in (200, 202, 204):
         print(f"✅ Deployment '{name}' deleted.")
     else:
-        print(f"❌ Delete failed ({resp.status_code}): {_safe_error_msg(resp)}")
+        sys.exit(f"❌ Delete failed ({resp.status_code})")
 
 
-def list_deployments(sub, rg, account):
+def list_deployments(client, sub, rg, account):
     """List all deployments."""
-    token = get_arm_token()
     url = arm_url(sub, rg, account)
-    resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=(10, 60), allow_redirects=False)
+    resp = client.send_request(HttpRequest("GET", url), connection_timeout=10, read_timeout=60)
     if resp.status_code != 200:
-        print(f"❌ Failed to list deployments ({resp.status_code}): {_safe_error_msg(resp)}")
-        return
+        sys.exit(f"❌ Failed to list deployments ({resp.status_code})")
 
     try:
         deployments = resp.json().get("value", [])
     except (ValueError, KeyError):
-        print(f"❌ Failed to parse deployment list: {resp.text[:200]}")
+        sys.exit("Failed to parse deployment list.")
         return
     if not deployments:
         print("No deployments found.")
@@ -232,8 +200,16 @@ def main():
         print("Error: Set --sub/--rg/--account or AZURE_SUBSCRIPTION_ID/AZURE_RESOURCE_GROUP/AZURE_COGSERVICES_ACCOUNT")
         sys.exit(1)
 
+    try:
+        with arm_client() as client:
+            run(client, args)
+    except AzureError:
+        sys.exit("ARM request failed. Check Azure CLI sign-in, permissions and connectivity.")
+
+
+def run(client, args):
     if args.list:
-        list_deployments(args.sub, args.rg, args.account)
+        list_deployments(client, args.sub, args.rg, args.account)
         return
 
     if not args.name:
@@ -241,12 +217,12 @@ def main():
         sys.exit(1)
 
     if args.delete:
-        delete_deployment(args.sub, args.rg, args.account, args.name)
+        delete_deployment(client, args.sub, args.rg, args.account, args.name)
         return
 
     if args.wait and not args.model_id:
         # Wait-only mode: poll an existing deployment
-        success = wait_for_deployment(args.sub, args.rg, args.account, args.name)
+        success = wait_for_deployment(client, args.sub, args.rg, args.account, args.name)
         sys.exit(0 if success else 1)
 
     if not args.model_id:
@@ -262,11 +238,11 @@ def main():
         sku = sku or auto_sku
         print(f"Auto-detected: format={model_format}, sku={sku}")
 
-    created = create_deployment(args.sub, args.rg, args.account, args.name,
+    created = create_deployment(client, args.sub, args.rg, args.account, args.name,
                       args.model_id, model_format, sku, args.capacity)
 
-    if args.wait and created:
-        wait_for_deployment(args.sub, args.rg, args.account, args.name)
+    if not created or (args.wait and not wait_for_deployment(client, args.sub, args.rg, args.account, args.name)):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

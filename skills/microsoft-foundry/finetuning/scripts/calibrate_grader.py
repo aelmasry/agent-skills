@@ -3,6 +3,7 @@
 #   "openai>=1.0",
 #   "azure-identity",
 #   "azure-ai-projects",
+#   "pydantic-monty==1.7.0",
 # ]
 # ///
 """
@@ -38,27 +39,31 @@ from common import HelpOnErrorParser, get_clients
 
 
 def load_grader(grader_path, reviewed_sha256):
-    """Load and compile a Python grader file. Returns the grade() function.
+    """Run the reviewed source in a fresh local interpreter for each sample."""
+    from pydantic_monty import Monty, MontyError
 
-    SECURITY: This executes the grader file as Python code. Only load grader
-    files that you wrote or reviewed — never load untrusted files from the
-    internet or unknown sources. The grader runs with the same permissions as
-    this script.
-    """
-    grader_path = os.path.abspath(grader_path)
-    if not os.path.isfile(grader_path):
-        print(f"❌ Grader file not found: {grader_path}")
-        sys.exit(1)
     with open(grader_path, "rb") as f:
-        source = f.read()
+        source = f.read(65537)
+    if len(source) > 65536:
+        sys.exit("Grader exceeds 64 KiB.")
     if hashlib.sha256(source).hexdigest() != reviewed_sha256.lower():
         sys.exit("Grader differs from the reviewed SHA-256. Review it before execution.")
-    namespace = {}
-    exec(compile(source, grader_path, "exec"), namespace)
-    if "grade" not in namespace:
-        print(f"❌ Grader file must define a grade(sample, item) function")
-        sys.exit(1)
-    return namespace["grade"]
+    program = source.decode("utf-8") + "\n\ngrade(sample, item)\n"
+    limits = {"max_feed_duration_secs": 1, "max_memory": 16 * 1024 * 1024,
+              "max_recursion_depth": 80, "max_total_sleep_secs": 0}
+
+    def grade(sample, item):
+        try:
+            with Monty() as pool, pool.checkout(limits=limits) as session:
+                score = session.feed_run(program, inputs={"sample": sample, "item": item},
+                                         print_callback=lambda *_: None)
+        except MontyError:
+            sys.exit("Grader failed. Check the supported Python subset and resource limits.")
+        if not isinstance(score, (int, float)) or not 0 <= score <= 1:
+            sys.exit("Expected a numeric grader score between 0 and 1.")
+        return float(score)
+
+    return grade
 
 
 def run_model(client, model, messages, tools_schema=None, max_retries=3):
@@ -117,12 +122,7 @@ def calibrate(client, model, data, grade_fn, tools_schema=None, n=30):
         # Build item dict from all fields in the training example
         item = {k: v for k, v in ex.items() if k != "messages"}
 
-        try:
-            score = grade_fn(sample, item)
-        except Exception as e:
-            print(f"  [{i+1:3d}] ❌ Grader error: {e}")
-            scores.append(0.0)
-            continue
+        score = grade_fn(sample, item)
 
         status = "✅" if score >= 0.9 else ("⚠️" if score >= 0.5 else "❌")
         print(f"  [{i+1:3d}] {score:.3f} {status}  {user_msg[:55]}")
@@ -210,7 +210,7 @@ def build_parser():
     parser.add_argument("--data", required=True, help="Path to training or validation JSONL file")
     parser.add_argument("--grader", required=True, help="Path to Python grader file (must define grade(sample, item))")
     parser.add_argument("--grader-sha256", required=True,
-                        help="SHA-256 of the reviewed grader. It runs with your privileges.")
+                        help="SHA-256 of the reviewed grader.")
     parser.add_argument("--n", type=int, default=30, help="Number of examples to evaluate (default: 30)")
     parser.add_argument("--tools", default=None,
                         help="Tool schemas as JSON array (for tool-calling models). Pass as a JSON string.")
@@ -225,6 +225,7 @@ if __name__ == "__main__":
         sys.exit(0)
 
     args = parser.parse_args()
+    grade_fn = load_grader(args.grader, args.grader_sha256)
     random.seed(args.seed)
 
     client, method = get_clients(base_url=args.base_url, azure_endpoint=args.endpoint, project_endpoint=args.project_endpoint, api_key=args.api_key)
@@ -240,10 +241,6 @@ if __name__ == "__main__":
             except json.JSONDecodeError as e:
                 print(f"⚠️ Skipping malformed JSON on line {ln}: {e}")
     print(f"Loaded {len(data)} examples from {args.data}")
-
-    # Load grader
-    grade_fn = load_grader(args.grader, args.grader_sha256)
-    print(f"Loaded grader from {args.grader}")
 
     # Parse tools if provided
     tools_schema = None

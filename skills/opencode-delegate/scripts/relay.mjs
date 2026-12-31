@@ -20,9 +20,8 @@
  * OpenCode autonomy is governed by the chosen agent, not a sandbox enum:
  *   build (default) — write-capable; edits files in the working dir headlessly.
  *   plan            — read-only; reviews/diagnoses without touching the tree.
- * Build runs honor OpenCode permissions by default.
- * Use --auto only for runs with explicit permission to auto-approve.
- * A plan (read-only) run never gets --auto, so it can't be auto-approved into edits.
+ * Build runs respect configured permissions. Use --auto only with explicit consent.
+ * Plan mode always preserves permission checks.
  *
  * Usage:
  *   node relay.mjs --brief <file> [options]
@@ -389,11 +388,7 @@ function buildArgv(opts) {
   argv.push("--agent", opts.agent);
   if (opts.model) argv.push("--model", opts.model);
   if (opts.variant) argv.push("--variant", opts.variant);
-  // --auto (opt-in) auto-approves permissions so a headless build run doesn't
-  // block on a prompt no one can answer; --no-auto honors the agent's own config.
-  // Never on a plan (read-only) run: --auto would approve the plan agent's ask-gated
-  // edit/bash permissions and let a "read-only" review modify the tree. A plan run
-  // only reads, so it doesn't need auto-approval anyway.
+  // Preserve prompts guarding edits and shell commands even on resumed plans.
   if (opts.auto && opts.agent !== "plan") argv.push("--auto");
   // No message argument: the brief is piped on stdin (see dispatchToOpenCode),
   // which avoids all argv-quoting issues with multi-line, XML-tagged briefs.
