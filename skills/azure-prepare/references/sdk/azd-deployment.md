@@ -5,7 +5,12 @@
 > in the **azd-deployment** plugin skill if installed.
 
 ## Install
-curl -fsSL https://aka.ms/install-azd.sh | bash
+
+Check the current installation with `azd version`. If it is missing, obtain
+approval and use a trusted package manager or a verified release from
+Microsoft. Verify the package signature or compare its checksum against
+the published release before running the installer. Stop when verification
+fails. Run `azd version` again before deploying.
 
 ## Quick Start
 ```bash

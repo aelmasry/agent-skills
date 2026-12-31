@@ -36,7 +36,7 @@ Options:
 | `--agent <name>` | OpenCode agent (default: `build`, write-capable). |
 | `--read-only` | Shortcut for `--agent plan` — review/diagnosis with no edits. |
 | `--variant <name>` | Provider reasoning effort (e.g. `high`, `max`, `minimal`). |
-| `--no-auto` | The relay passes `opencode`'s `--auto` (auto-approve permissions) **by default** so a headless run doesn't hang on a prompt; `--no-auto` drops it and honors the agent's own permission config instead. A `--read-only`/`plan` run never gets `--auto`, so it can't be auto-approved into edits. |
+| `--auto` / `--no-auto` | Respect configured permissions by default. Explicit auto-approval requires user consent and is disabled for plan mode. |
 | `--resume-last` | Continue the most recent OpenCode session; send only the delta brief (see review-and-land). |
 | `--session <id>` | Continue a specific session id (`ses_…`); send only the delta brief. |
 | `--pure` | Run OpenCode without external plugins (cleaner event stream). |
@@ -119,9 +119,7 @@ process has exited and `result.json` is written — not when a status line says 
   diff. To get a report next time, add a `<structured_output_contract>` block (see
   [writing-the-brief.md](writing-the-brief.md)).
 - **A run hangs:** an agent with an `ask` permission can block waiting for approval that never comes in
-  headless mode. Runs pass `--auto` by default precisely to avoid this — so a hang almost always means
-  you passed `--no-auto`. Either drop it, or set the agent's permissions to *allow* (not ask) the
-  actions the task needs.
+  headless mode. Use a timeout and review the requested permission before retrying.
 
 ## Recovering lost work
 

@@ -498,19 +498,11 @@ resume-skill --help
 
 ## Uninstall
 
-**Mac / Linux:**
-```bash
-rm -rf ~/.claude/skills/build-tailored-resume    # global scope
-rm -rf .claude/skills/build-tailored-resume       # project scope
-pip uninstall resume-skill
-```
-
-**Windows (PowerShell):**
-```powershell
-Remove-Item -Recurse -Force "$HOME\.claude\skills\build-tailored-resume"   # global
-Remove-Item -Recurse -Force ".claude\skills\build-tailored-resume"          # project
-pip uninstall resume-skill
-```
+For a shared installation, inspect the global and project skill paths first.
+Unlink only the symlink for the selected scope after confirming that it points
+to the expected skill. Preserve real directories and user data. For a standalone
+copy, back up local work before using the original installer to remove it.
+Uninstall the Python package only from the environment where you installed it.
 
 ---
 
@@ -1006,16 +998,6 @@ resume-skill --help
 
 ## 卸载
 
-**Mac / Linux：**
-```bash
-rm -rf ~/.claude/skills/build-tailored-resume    # 全局作用域
-rm -rf .claude/skills/build-tailored-resume       # 项目作用域
-pip uninstall resume-skill
-```
-
-**Windows（PowerShell）：**
-```powershell
-Remove-Item -Recurse -Force "$HOME\.claude\skills\build-tailored-resume"   # 全局
-Remove-Item -Recurse -Force ".claude\skills\build-tailored-resume"          # 项目
-pip uninstall resume-skill
-```
+使用共享安装时，请先检查全局和项目技能路径。确认符号链接指向预期的技能后，
+只解除所选范围内的链接，保留真实目录和用户数据。对于独立安装的副本，
+先备份本地修改，再使用原安装工具卸载。仅在原安装环境中卸载 Python 包。

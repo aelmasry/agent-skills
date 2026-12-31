@@ -31,7 +31,7 @@ If no CLI is found — including when you name one explicitly that does not exis
 | `--brief <file>` | Path to the brief. Omitted → read from stdin. |
 | `--cd <dir>` | Working root for ZCode (default: current directory). |
 | `--lane <name>` | Fleet lane from `delegate-setup` config. Explicit flags win over lane dials. |
-| `--mode <mode>` | ZCode's `--mode`. **Only `plan` and `yolo` are accepted** (see below). Default `yolo`. |
+| `--mode <mode>` | ZCode's `--mode`. **Only `plan` and `yolo` are accepted** (see below). Default `plan`. Require user approval for `--mode yolo`. |
 | `--read-only` | Shortcut for `--mode plan` (review/diagnosis, no edits). |
 | `--disallowed-tools <list>` | Comma/space-separated denylist, e.g. `"Write,Edit,Bash"`. Enforced by ZCode. |
 | `--session <id>` | Continue a specific session by `sess_…` id from a prior `result.json`. |

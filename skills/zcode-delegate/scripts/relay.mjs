@@ -31,7 +31,7 @@
  *   --cd <dir>              Working root for ZCode (default: current directory).
  *   --lane <name>           Fleet lane from delegate-setup config (dials apply; explicit flags win).
  *   --mode <mode>           ZCode's own --mode. Only `plan` and `yolo` are accepted
- *                           (default: yolo). ZCode also documents `build` and `edit`,
+ *                           (default: plan). ZCode also documents `build` and `edit`,
  *                           but a headless run has no permission client, so those two
  *                           block every write tool and exit 0 having changed nothing;
  *                           this relay rejects them rather than report that as success.
@@ -201,7 +201,8 @@ function parseArgs(argv) {
   if (opts.readOnly && opts.mode !== null && opts.mode !== "plan") {
     fail(`--read-only conflicts with --mode ${opts.mode}; read-only runs use ZCode's plan mode`);
   }
-  if (opts.mode === null) opts.mode = opts.readOnly ? "plan" : "yolo";
+  if (opts.mode === "yolo" && !flagged.has("mode")) fail("Unrestricted access requires explicit --mode yolo");
+  if (opts.mode === null) opts.mode = "plan";
   if (ZCODE_REJECTED_MODES.has(opts.mode)) {
     fail(`--mode ${opts.mode} cannot write in a headless run: ZCode has no permission client there, so its write tools are blocked and the run exits 0 having changed nothing. Use --mode yolo to write, or --read-only for plan mode.`);
   }

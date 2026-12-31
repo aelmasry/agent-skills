@@ -144,11 +144,8 @@ OpenCode's autonomy is governed by the **agent**, not a sandbox enum:
 - **`plan`** (via `--read-only`) — read-only; reviews and diagnoses without touching the tree. The
   equivalent of "let it look but not edit."
 
-Permissions **auto-approve by default**: the relay passes `--auto` so a headless run never blocks on a
-prompt no one can answer. That is the point of unattended delegation — the orchestrator's diff review
-and the implementer sweep (step 4) are the safety net, not a per-action prompt. Pass `--no-auto` to
-honor the agent's own permission config instead (allow/ask/deny per action); pair it with an agent whose
-in-workspace permissions are set to *allow*, or a headless run can hang waiting on an `ask`.
+The relay respects the configured permissions by default. Headless runs can wait for approval.
+Use a timeout. Only enable `--auto` after explicit user approval for that run.
 **Read-only (`plan`) runs never get `--auto`** — auto-approving would let the plan agent's ask-gated
 edit/bash permissions through and defeat "read-only," so a review can't be tricked into touching the tree.
 

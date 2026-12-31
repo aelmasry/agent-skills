@@ -16,36 +16,42 @@ import { pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 
-/**
- * Never hardcode the extension version directory — it is rewritten on every
- * update, which is exactly how the CLI shim breaks when something pins it.
- * Glob and take the highest version present.
- */
-function resolveChromium() {
+// Search installed editor sidecars only. Never resolve code from the project.
+const byVersion = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+
+const EDITOR_EXTENSION_DIRS = [
+  '.vscode', '.vscode-insiders', '.vscode-oss', '.cursor', '.windsurf', '.trae', '.kiro', '.positron',
+].flatMap((d) => [join(homedir(), d, 'extensions'), join(homedir(), `${d}-server`, 'extensions')])
+
+function candidateRoots() {
   const roots = []
-  for (const base of [
-    join(homedir(), '.vscode-server/extensions'),
-    join(homedir(), '.vscode/extensions'),
-  ]) {
+  for (const base of EDITOR_EXTENSION_DIRS) {
     if (!existsSync(base)) continue
-    const dirs = readdirSync(base)
-      .filter((d) => d.startsWith('danielsanmedium.dscodegpt-'))
-      .sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
-      )
-    const newest = dirs[dirs.length - 1]
-    if (newest) roots.push(join(base, newest, 'standalone') + '/')
+    const newest = readdirSync(base).filter((d) => d.startsWith('danielsanmedium.dscodegpt-')).sort(byVersion).pop()
+    if (newest) roots.push(join(base, newest, 'standalone'))
   }
-  roots.push('/home/mike/src/codegpt/codegpt-nextjs/', process.cwd() + '/')
+
+  const jetbrains = join(homedir(), '.jetbrains-codegpt')
+  if (existsSync(jetbrains)) {
+    const newest = readdirSync(jetbrains).filter((d) => /^\d+\.\d+\.\d+$/.test(d)).sort(byVersion).pop()
+    if (newest) roots.push(join(jetbrains, newest, 'standalone'))
+  }
+
+  return roots
+}
+
+function resolveChromium() {
+  const roots = candidateRoots()
   for (const root of roots) {
     try {
-      const mod = createRequire(root)('patchright')
+      const mod = createRequire(import.meta.url)(join(root, 'node_modules', 'patchright'))
       const chromium = mod?.chromium ?? mod?.default?.chromium
       if (chromium) return { chromium, root }
     } catch {}
   }
   throw new Error(
-    'Could not resolve patchright. Checked:\n  ' + roots.join('\n  '),
+    'Could not resolve patchright, which ships with the CodeGPT extension. Checked:\n  ' +
+      roots.join('\n  '),
   )
 }
 
@@ -116,6 +122,76 @@ const timeout = Number(flag('--timeout') ?? 30000)
 
 const { chromium, root } = resolveChromium()
 
+/**
+ * Which browser to drive: the Chromium build patchright pins, else one already
+ * on this machine.
+ *
+ * The pinned build is a ~190 MB download that fails often (October 2026: about
+ * 11% of the skill's users hit "Executable doesn't exist" at least once), is
+ * re-downloaded whenever patchright moves its pin, and has NO download at all for
+ * macOS 11-13, Ubuntu 18.04/20.04 or Debian 11. A Chrome, Edge, Chromium or Brave
+ * the user already has does the job for this skill: it tests the user's own
+ * pages, so the fingerprint work web_fetch needs the pinned build for does not
+ * apply. Search standard install locations only.
+ */
+const systemBrowsers = () => {
+  const home = homedir()
+  if (process.platform === 'win32') {
+    const roots = ['C:\\Program Files', 'C:\\Program Files (x86)', join(home, 'AppData', 'Local')]
+    return [
+      ['Google Chrome', 'Google\\Chrome\\Application\\chrome.exe'],
+      ['Microsoft Edge', 'Microsoft\\Edge\\Application\\msedge.exe'],
+      ['Chromium', 'Chromium\\Application\\chrome.exe'],
+      ['Brave', 'BraveSoftware\\Brave-Browser\\Application\\brave.exe'],
+    ].flatMap(([label, rel]) => roots.map((r) => [label, join(r, rel)]))
+  }
+  if (process.platform === 'darwin') {
+    return [
+      ['Google Chrome', 'Google Chrome.app/Contents/MacOS/Google Chrome'],
+      ['Microsoft Edge', 'Microsoft Edge.app/Contents/MacOS/Microsoft Edge'],
+      ['Chromium', 'Chromium.app/Contents/MacOS/Chromium'],
+      ['Brave', 'Brave Browser.app/Contents/MacOS/Brave Browser'],
+    ].flatMap(([label, rel]) => ['/Applications', join(home, 'Applications')].map((d) => [label, join(d, rel)]))
+  }
+  const dirs = ['/usr/bin', '/usr/local/bin', '/snap/bin', '/opt/google/chrome']
+  return [
+    ['Google Chrome', 'google-chrome-stable'],
+    ['Google Chrome', 'google-chrome'],
+    ['Chromium', 'chromium'],
+    ['Chromium', 'chromium-browser'],
+    ['Microsoft Edge', 'microsoft-edge-stable'],
+    ['Microsoft Edge', 'microsoft-edge'],
+    ['Brave', 'brave-browser'],
+  ].flatMap(([label, bin]) => dirs.filter(Boolean).map((d) => [label, join(d, bin)]))
+}
+
+function browserCandidates() {
+  const out = []
+  const add = (label, path) => {
+    if (path && existsSync(path) && !out.some((c) => c.path === path)) out.push({ label, path })
+  }
+  let pinned = ''
+  try {
+    pinned = chromium.executablePath()
+  } catch {}
+  add('pinned Chromium', pinned)
+  for (const [label, path] of systemBrowsers()) add(label, path)
+  return { candidates: out, pinned }
+}
+
+const { candidates: browsers, pinned: pinnedPath } = browserCandidates()
+if (!browsers.length) {
+  console.error(
+    'No browser to drive. The pinned Chromium is not installed' +
+      (pinnedPath ? ` (expected at ${pinnedPath})` : ' (patchright offers no download for this OS version)') +
+      ', and no Chrome, Edge, Chromium or Brave was found.\n' +
+      `Either install it: "${process.execPath}" "${join(root, 'node_modules', 'patchright', 'cli.js')}" install chromium --no-shell\n` +
+      'or install Chrome in its standard location.',
+  )
+  process.exit(1)
+}
+let browserUsed = browsers[0]
+
 /** Ask the OS for a free TCP port by binding :0 and reading it back. */
 const freePort = () =>
   new Promise((res, rej) => {
@@ -156,7 +232,7 @@ async function acquireSession(id) {
     // Stale or first run — spawn a new detached chrome that outlives us.
     const port = await freePort()
     const child = spawn(
-      chromium.executablePath(),
+      browserUsed.path,
       [
         `--remote-debugging-port=${port}`,
         `--user-data-dir=${sessionProfile(id)}`,
@@ -220,11 +296,23 @@ let browser, ctx, page
 if (sessionMode) {
   ;({ browser, page } = await acquireSession(sessionId))
 } else {
-  browser = await chromium.launch({
-    headless: true,
-    channel: 'chromium',
-    args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader'],
-  })
+  // First browser that launches: a candidate can exist and still fail (missing
+  // shared libraries, a broken install), and the next one may work.
+  let lastError
+  for (const candidate of browsers) {
+    try {
+      browser = await chromium.launch({
+        headless: true,
+        executablePath: candidate.path,
+        args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader'],
+      })
+      browserUsed = candidate
+      break
+    } catch (e) {
+      lastError = e
+    }
+  }
+  if (!browser) throw lastError
   ctx = await browser.newContext({ locale: 'en-US' })
   page = await ctx.newPage()
 }
@@ -408,6 +496,8 @@ const snapshotWithRefs = async (page, { full = false } = {}) => {
       return lines.join('\n')
     },
     { attr: REF_ATTR, cap: MAX_SNAPSHOT_CHARS },
+    undefined,
+    true, // the runner's own DOM read stays in the isolated world (scripts get the main world, below)
   )
 }
 
@@ -419,7 +509,7 @@ const info = await page
     title: document.title || '',
     bodyChars: (document.body?.innerText || '').trim().length,
     head: (document.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200),
-  }))
+  }), undefined, undefined, true)
   .catch(() => ({ title: '', bodyChars: 0, head: '' }))
 
 /**
@@ -428,9 +518,43 @@ const info = await page
  * The file default-exports async (page) => result; we own the browser, the
  * reporting and the teardown.
  */
+/**
+ * A script's evaluate calls run in the page's own world unless they say otherwise.
+ *
+ * patchright evaluates in an ISOLATED world by default (it skips Runtime.enable for stealth), so in a script
+ * `page.evaluate(() => window.game.state())` threw or read undefined while `page.$eval` and `page.waitForFunction`
+ * saw the page's variables: two worlds behind one API. Agents read the undefined as "the page's scripts never ran" or
+ * rewrote working code (2026-12-08 M4 game run; 2026-12-11 "Fox Lights" run: a string evaluate, which is isolated,
+ * replaced a correct main-world helper). This runner tests the user's own app, which has nothing to hide from, so a
+ * call that passes no world gets the main one; an explicit last argument (true = isolated) still wins.
+ * Position = the isolatedContext argument's index in each method.
+ */
+function mainWorldByDefault(page) {
+  const patch = (obj, methods) => {
+    const proto = Object.getPrototypeOf(obj)
+    for (const [name, at] of Object.entries(methods)) {
+      const original = proto[name]
+      if (typeof original !== 'function' || original.mainWorldByDefault) continue
+      const wrapped = function (...args) {
+        if (args.length <= at) {
+          while (args.length < at) args.push(undefined)
+          args.push(false)
+        }
+        return original.apply(this, args)
+      }
+      wrapped.mainWorldByDefault = true
+      proto[name] = wrapped
+    }
+  }
+  patch(page, { evaluate: 3, evaluateHandle: 3 })
+  patch(page.mainFrame(), { evaluate: 3, evaluateHandle: 3, $$eval: 3 })
+  patch(page.locator('html'), { evaluate: 3, evaluateHandle: 3, evaluateAll: 2 })
+}
+
 let scriptResult
 const scriptPath = flag('--script')
 if (scriptPath) {
+  mainWorldByDefault(page)
   try {
     // Resolve to an absolute path, then to a file:// URL. A bare path handed
     // to import() is parsed as a URL, so a Windows absolute path like
@@ -461,7 +585,11 @@ let evalResult
 const expr = flag('--eval')
 if (expr) {
   try {
-    evalResult = await page.evaluate(`(() => (${expr}))()`)
+    // Main world (the 4th argument, isolatedContext=false). patchright runs
+    // evaluate() in an isolated world by default, so page globals such as
+    // window.game or an app store read as undefined while the DOM looks fine:
+    // an agent then concludes the page's scripts never ran.
+    evalResult = await page.evaluate(`(() => (${expr}))()`, undefined, undefined, false)
   } catch (e) {
     evalResult = `EVAL ERROR: ${String(e).split('\n')[0]}`
   }
@@ -482,6 +610,7 @@ console.log(`load       ${Date.now() - t0}ms`)
 console.log(`title      ${JSON.stringify(info.title)}`)
 console.log(`bodyChars  ${info.bodyChars}`)
 console.log(`patchright ${root}`)
+console.log(`browser    ${browserUsed.label}  ${browserUsed.path}`)
 if (info.head) console.log(`text       ${info.head}`)
 if (expr) console.log(`eval       ${JSON.stringify(evalResult)}`)
 if (scriptPath) console.log(`script     ${JSON.stringify(scriptResult, null, 1)}`)

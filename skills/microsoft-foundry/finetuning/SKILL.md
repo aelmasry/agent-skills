@@ -73,7 +73,7 @@ Use this sub-skill when the user asks about:
 
 1. **Always baseline first** — evaluate the base model before fine-tuning
 2. **Validate data** before submitting — run `scripts/validate/validate_sft.py`
-3. **Calibrate RFT graders** — target 25-50% failure rate on the base model. The grader runs with your permissions. Review the full Python file and obtain approval for that version before passing its SHA-256 as `--grader-sha256`. Never auto-approve a downloaded grader.
+3. **Calibrate RFT graders** — target 25-50% failure rate on the base model. Local calibration uses pydantic-monty 1.7.0 with a restricted Python subset, no host files, network or third-party imports. Keep graders within 64 KiB and return a score from 0 to 1. Review the full Python file and obtain approval for that version before passing its SHA-256 as `--grader-sha256`. Never auto-approve a downloaded grader.
 4. **Evaluate checkpoints** — don't blindly deploy the final one
 5. **Measure token cost** alongside accuracy when comparing models
 

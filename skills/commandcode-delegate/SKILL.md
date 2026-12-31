@@ -41,7 +41,7 @@ Command Code's headless mode has **exactly two states, with nothing in between**
   is the relay's `--read-only`.
 - **`--yolo` (alias `--dangerously-skip-permissions`):** every tool is allowed, anywhere the process
   can reach. There is no filesystem sandbox and no path restriction. This is what an implementation
-  run needs, so the relay passes it by default.
+  run needs, so use it only with explicit user approval for unrestricted access.
 
 `--permission-mode auto-accept` and `--tools-all` do **not** lift the headless write gate. Direct CLI
 probes refused write, edit, and shell with both. So an implementation run
@@ -93,7 +93,7 @@ node "<skill-dir>/scripts/relay.mjs" --brief brief.txt --cd /path/to/repo
 # see all options:                          node .../relay.mjs --help
 ```
 
-The helper defaults to a write-capable (`--yolo`) run, which intentionally edits the target repository.
+The default is read-only. Only pass `--yolo` after the user authorizes unrestricted access for this run.
 Its temp directory keeps only relay artifacts out of that repository. The relay **never commits** —
 see step 5. Mechanics, flags, and the
 `result.json` shape: [references/dispatch-and-poll.md](references/dispatch-and-poll.md).
