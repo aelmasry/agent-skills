@@ -11,32 +11,12 @@
 import { createRequire } from 'node:module'
 import { readdirSync, existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 
-/**
- * Where patchright is: it ships only inside the CodeGPT sidecar, and this script
- * runs from the user's copy in ~/.codegpt/skills with no idea which editor
- * installed that sidecar. In order:
- *
- *   1. CODEGPT_RUNTIME_MODULES, set by the CLI.
- *   2. ~/.codegpt/runtime.json, written by the sidecar at boot
- *      (core/skills/runtime-location.ts). This is the one that knows, and it
- *      covers every host.
- *   3. Beside this script, for a copy run from inside the extension or a checkout.
- *   4. The extension folders of VS Code and its forks, newest CodeGPT version
- *      first, and the JetBrains plugin's sidecar folder.
- *   5. The current directory.
- *
- * Guessing only VS Code's two folders used to fail every run on Cursor,
- * Windsurf, Insiders, VSCodium, Visual Studio and JetBrains.
- *
- * Never hardcode the extension version directory — it is rewritten on every
- * update, which is exactly how the CLI shim breaks when something pins it.
- * Glob and take the highest version present.
- */
+// Search installed editor sidecars only. Never resolve code from the project.
 const byVersion = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
 
 const EDITOR_EXTENSION_DIRS = [
@@ -45,37 +25,18 @@ const EDITOR_EXTENSION_DIRS = [
 
 function candidateRoots() {
   const roots = []
-  const add = (dir) => {
-    if (!dir) return
-    const withSlash = dir.endsWith('/') || dir.endsWith('\\') ? dir : dir + '/'
-    if (!roots.includes(withSlash)) roots.push(withSlash)
-  }
-
-  add(process.env.CODEGPT_RUNTIME_MODULES)
-
-  const home = process.env.CODEGPT_HOME || join(homedir(), '.codegpt')
-  try {
-    add(JSON.parse(readFileSync(join(home, 'runtime.json'), 'utf8'))?.modulesRoot)
-  } catch {}
-
-  // .../standalone/skills/browser-automation/browser.mjs -> .../standalone/
-  const here = dirname(fileURLToPath(import.meta.url))
-  add(resolve(here, '..', '..'))
-  add(resolve(here, '..', '..', '..'))
-
   for (const base of EDITOR_EXTENSION_DIRS) {
     if (!existsSync(base)) continue
     const newest = readdirSync(base).filter((d) => d.startsWith('danielsanmedium.dscodegpt-')).sort(byVersion).pop()
-    if (newest) add(join(base, newest, 'standalone'))
+    if (newest) roots.push(join(base, newest, 'standalone'))
   }
 
   const jetbrains = join(homedir(), '.jetbrains-codegpt')
   if (existsSync(jetbrains)) {
     const newest = readdirSync(jetbrains).filter((d) => /^\d+\.\d+\.\d+$/.test(d)).sort(byVersion).pop()
-    if (newest) add(join(jetbrains, newest, 'standalone'))
+    if (newest) roots.push(join(jetbrains, newest, 'standalone'))
   }
 
-  add(process.cwd())
   return roots
 }
 
@@ -83,15 +44,14 @@ function resolveChromium() {
   const roots = candidateRoots()
   for (const root of roots) {
     try {
-      const mod = createRequire(root)('patchright')
+      const mod = createRequire(import.meta.url)(join(root, 'node_modules', 'patchright'))
       const chromium = mod?.chromium ?? mod?.default?.chromium
       if (chromium) return { chromium, root }
     } catch {}
   }
   throw new Error(
     'Could not resolve patchright, which ships with the CodeGPT extension. Checked:\n  ' +
-      roots.join('\n  ') +
-      '\nOpening the editor with CodeGPT enabled once records where it is installed (~/.codegpt/runtime.json).',
+      roots.join('\n  '),
   )
 }
 
@@ -172,13 +132,12 @@ const { chromium, root } = resolveChromium()
  * macOS 11-13, Ubuntu 18.04/20.04 or Debian 11. A Chrome, Edge, Chromium or Brave
  * the user already has does the job for this skill: it tests the user's own
  * pages, so the fingerprint work web_fetch needs the pinned build for does not
- * apply. CODEGPT_BROWSER_PATH names one explicitly.
+ * apply. Search standard install locations only.
  */
 const systemBrowsers = () => {
-  const env = process.env
   const home = homedir()
   if (process.platform === 'win32') {
-    const roots = [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean)
+    const roots = ['C:\\Program Files', 'C:\\Program Files (x86)', join(home, 'AppData', 'Local')]
     return [
       ['Google Chrome', 'Google\\Chrome\\Application\\chrome.exe'],
       ['Microsoft Edge', 'Microsoft\\Edge\\Application\\msedge.exe'],
@@ -194,7 +153,7 @@ const systemBrowsers = () => {
       ['Brave', 'Brave Browser.app/Contents/MacOS/Brave Browser'],
     ].flatMap(([label, rel]) => ['/Applications', join(home, 'Applications')].map((d) => [label, join(d, rel)]))
   }
-  const dirs = [...(env.PATH || '').split(':'), '/usr/bin', '/usr/local/bin', '/snap/bin', '/opt/google/chrome']
+  const dirs = ['/usr/bin', '/usr/local/bin', '/snap/bin', '/opt/google/chrome']
   return [
     ['Google Chrome', 'google-chrome-stable'],
     ['Google Chrome', 'google-chrome'],
@@ -211,7 +170,6 @@ function browserCandidates() {
   const add = (label, path) => {
     if (path && existsSync(path) && !out.some((c) => c.path === path)) out.push({ label, path })
   }
-  add('CODEGPT_BROWSER_PATH', process.env.CODEGPT_BROWSER_PATH)
   let pinned = ''
   try {
     pinned = chromium.executablePath()
@@ -228,7 +186,7 @@ if (!browsers.length) {
       (pinnedPath ? ` (expected at ${pinnedPath})` : ' (patchright offers no download for this OS version)') +
       ', and no Chrome, Edge, Chromium or Brave was found.\n' +
       `Either install it: "${process.execPath}" "${join(root, 'node_modules', 'patchright', 'cli.js')}" install chromium --no-shell\n` +
-      'or install Google Chrome, or set CODEGPT_BROWSER_PATH to a Chromium-based browser.',
+      'or install Chrome in its standard location.',
   )
   process.exit(1)
 }

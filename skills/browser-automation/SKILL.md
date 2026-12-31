@@ -58,12 +58,8 @@ refs to *act*, `--full` to *read*.
 `--script` runs a file that default-exports `async (page, ui) => result`.
 
 **`page` is a Playwright `Page`** (the driver is patchright, a Playwright fork),
-so use the Playwright API — `page.locator`, `page.getByRole`, `page.getByText`,
-`page.waitForFunction`, `page.evaluate`. It is NOT Puppeteer: `page.$` and
-friends mostly work, but `getByRole` and `locator` do not exist there, so code
-written against Puppeteer will fail in confusing ways.
-
-**`ui` is the ref helper**, and is usually the shorter path:
+so use its locator, getByRole, getByText, waitForFunction and evaluate methods.
+Only use scripts you have reviewed and trust. They run under Node with your account's permissions.
 
 | call | does |
 |---|---|
@@ -97,9 +93,9 @@ export default async function run(page, ui) {
 Navigation to the URL argument has already happened before your function runs.
 You can navigate further with `page.goto(...)`.
 
-**The page's own variables are visible.** In a script, `page.evaluate`,
+**The page's own variables are visible.** In a script, the page methods `evaluate`,
 `evaluateHandle`, `$$eval` and the locator versions run in the page itself, so
-`window.game` or any global the page defines can be read and called:
+you can read globals defined by the page as in this example.
 
 ```js
 const state = await page.evaluate(() => window.game.state())
@@ -178,8 +174,7 @@ node <this-skill-dir>/browser.mjs http://localhost:3000 --wait "[data-testid=gri
   to read the tree before reporting it, and screenshot if the question is
   genuinely visual.
 - **An evaluate that returns `undefined` usually returned something that cannot
-  be copied out of the page**, such as a function (`window.game.state` instead
-  of `window.game.state()`) or a DOM node. Return plain data.
+  be copied out of the page**, such as a function or a DOM node. Call the function and return plain data.
 - Third-party analytics failures are filtered out; they are noise, not signal.
 
 ## One run, one browser (the default)
@@ -224,11 +219,11 @@ Rules:
 
 ## Notes
 
-- Resolves `patchright` from wherever CodeGPT is installed (any editor), so it
+- Resolves `patchright` only in standard CodeGPT editor extension folders, so it
   normally needs no install of its own. If none is found it says what it looked for.
 - Drives the Chromium build patchright pins when it is installed, otherwise a
   Chrome, Edge, Chromium or Brave already on the machine; the report's `browser`
   line says which. **Do not download a browser yourself** when one of those exists —
-  the fallback already covers it. Set `CODEGPT_BROWSER_PATH` to choose one.
+  the fallback already covers it. Only standard install locations are searched.
 - Headless. It never touches the user's real browser profile or cookies, even when
   it borrows the installed browser: every run gets its own temporary profile.
