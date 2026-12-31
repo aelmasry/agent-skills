@@ -1,10 +1,12 @@
 {
   "files": {
-    "SKILL.md": "595f37fbd2f5eee6",
+    "SKILL.md": "d830bd6526fea531",
     "archive.mjs": "002d54508c476f25",
     "bytes.mjs": "7191af9d986b62a5",
-    "engines.md": "0ba1353babc37ec5",
-    "game.mjs": "d16735b00d144b6f",
-    "ide.mjs": "58e9a0cebc9f716f"
+    "engines.md": "f56a327f53b636df",
+    "game.mjs": "45a41cf414576c90",
+    "ide.mjs": "77e6925743c54638",
+    "desktop.mjs": "f952f2d1901c8803",
+    "png.mjs": "bec641d81c0bb458"
   }
 }
